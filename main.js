@@ -38,7 +38,7 @@ function duration(ms){
 
 let screenName='',mapId=s.recent,mode='绝密',members=3,goal=2,studyIntent=false,configBack='settings',draft=null,setup=false,previewRestore=null,changing=false
 const actions={close:()=>sheet.close(),rotate:()=>document.querySelector('main').classList.toggle('wide')}
-function go(a){const [k,...v]=a.split(':');if(actions[k])actions[k](...v)}
+
 // Touch browsers may postpone :active until release. Paint on contact, while
 // leaving activation and scrolling entirely to the browser.
 let contact
@@ -67,22 +67,38 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    document.querySelector('button[data-a="'+CSS.escape(action)+'"]:is(.on,[aria-pressed="true"])')?.classList.add('justSelected')
  }
 })
-const cover=(i,t)=>'<div class="cover"><img alt="" src="'+maps[i].hd+'"><div class="word"><h1>三角洲 <span>WINGMAN</span></h1><p>'+icon('map',17)+t+'</p></div></div>'
+const plateNames=['SPACE BASE','ZERO DAM','LONGBOW VALLEY','BRAKKESH','TIDE PRISON','AZ3 POWER PLANT']
+const northRose='<svg aria-hidden="true" class="northRose" viewBox="0 0 80 90"><text x="40" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="12" font-weight="600">N</text><g stroke-width="1"><circle cx="40" cy="50" r="28" opacity=".4"/><circle cx="40" cy="50" r="23" pathLength="48" stroke-dasharray=".22 1.78" stroke-width="3" opacity=".8"/><path d="M7 50h11m44 0h11M40 17v11m0 44v11"/><path fill="currentColor" stroke="none" d="M40 32l7 25-7-6-7 6Z"/><path stroke="none" fill="currentColor" opacity=".45" d="M40 55l5 4-5 9-5-9Z"/></g></svg>'
+function cover(i){
+ const m=maps[i]
+ return '<div class="cover plate"><img alt="" decoding="async" fetchpriority="low" src="'+m['hd']+'">'+
+ '<div class="plateTop"><div class="plateBrand"><svg aria-hidden="true" viewBox="0 0 36 28"><path fill="currentColor" stroke="none" d="M0 3h7l8 14 7-14h7L16 26h-3zM29 10l5-7h2L24 26h-4z"/></svg>WINGMAN</div>'+northRose+'</div>'+
+ '<div class="plateBottom"><div><small>'+plateNames[i]+'</small><h1>'+m.name+'</h1></div>'+
+ '<div class="plateIndex" aria-hidden="true">0'+(i+1)+'<span>/</span>06</div></div></div>'
+}
+function welcomeActions(){
+ return '<div class="brow">首次使用</div><h2>准备你的第一局</h2>'+
+  '<p>连接战术 AI，设置开局自动监听。<br>说一句话，就能在地图上标出位置和敌情。</p>'+
+  btn('guide','开始设置 '+icon('right',18),'primary')+
+  btn('try',icon('play',16)+'先试一局','direct')+
+  '<div class="quickStart">'+btn('study',icon('book',16)+'熟悉地图')+btn('cloudAPI',icon('net',17)+'连接 AI')+btn('home','进入首页 '+icon('forward',13))+'</div>'
+}
+
 function home(welcome=false){
  screenName=welcome?'welcome':'home';setup=welcome;changing=false
  const m=s.match
  app.innerHTML='<div class="splash '+(welcome?'welcome':'landing')+'">'+cover(s.recent,welcome?'战术助手 · 语音报点':'最近地图　'+maps[s.recent].name)+'<div class="intro">'+(welcome?
-'<div class="brow">首次使用</div><h2>把地图和战术放在一起</h2><p>连接自己的 DeepSeek 后，可整局听报点、分析下一步。也可直接试用本地功能。</p>'+btn('try','先试一局 '+icon('right'),'primary')+'<div class="homeActions">'+btn('study','熟悉地图')+btn('home','进入首页','mint')+btn('cloudAPI',hasAI()?'AI 已连接':'连接 AI','link')+'</div>':
- '<div class="bar"><small>'+ (m?'对局保留 · '+maps[m.i].name+' / '+m.mode:'DeepSeek · '+esc(aiStatus()))+'</small>'+btn('tour','首次使用','link')+'</div>'+btn(m?'continue':'start',icon('play')+(m?'继续对局':'开始对局'),'primary')+'<div class="homeActions">'+btn('study',icon('book')+'熟图模式')+btn('settings',icon('balanced')+'设置')+(m?btn('start',icon('plus')+'新一局'):btn('recent',icon('map')+'最近地图'))+btn('review',icon('history')+'历史复盘')+'</div>')+'</div></div>'
+welcomeActions():
+ '<div class="bar"><small>'+ (m?'对局保留 · '+maps[m.i].name+' / '+m.mode:'DeepSeek · '+esc(aiStatus()))+'</small>'+btn('guide','开局指南','link')+'</div>'+btn(m?'continue':'start',icon('play')+(m?'继续对局':'开始对局'),'primary')+'<div class="homeActions">'+btn('study',icon('book')+'熟图模式')+btn('settings',icon('balanced')+'设置')+(m?btn('start',icon('plus')+'新一局'):btn('recent',icon('map')+'最近地图'))+btn('review',icon('history')+'历史复盘')+'</div>')+'</div></div>'
 }
 function pickMap(study){
  screenName='pick';studyIntent=study
- app.innerHTML=head(study?'熟图模式':'选择地图',changing?'continue':'home')+'<div class="scroll"><div class="cards">'+maps.map((m,i)=>btn('pick:'+i,'<img src="'+m.hd+'" alt=""><b>'+m.name+'</b><small>'+(study?studyById[m.id].common.length+' 个常用点位':matchRules.list(m.id).join(' / '))+'</small>','card')).join('')+'</div>'
+ app.innerHTML=head(study?'熟图模式':'选择地图',changing?'continue':'home')+'<div class="scroll"><div class="cards">'+maps.map((m,i)=>btn('pick:'+i,'<img src="'+m.preview+'" alt=""><b>'+m.name+'</b><small>'+(study?studyById[m.id].common.length+' 个常用点位':matchRules.list(m.id).join(' / '))+'</small>','card')).join('')+'</div>'
 }
 const range=a=>a[0]===a[1]?a[0]:a.join('–')
 function prep(){
- screenName='prep';const m=maps[mapId],o=matchRules.describe(m.id,mode)
- page('局前准备','<h2>'+m.name+'</h2>'+group('难度')+seg('difficulty',matchRules.list(m.id),matchRules.list(m.id).indexOf(mode))+'<p>'+(o.variant?o.variant+' · 限时参考　':'')+'开局估算 '+range(o.openingRange)+' 人，含我方</p>'+group('我方人数')+seg('members',['1 人','2 人','3 人'],members-1)+group('本局目标')+seg('goalPick',goals,goal)+row('audio','收音设置',audioSummary(),'live')+'<p>开局后锁定地图和难度，可随时切换目标。</p>','start',btn('begin',s.match?'结束原局并开始':'开始对局','primary'))
+ screenName='prep';const m=maps[mapId],o=matchRules.describe(m.id,mode);mapImage(m);loadEngine()
+ page('局前准备','<h2>'+m.name+'</h2>'+group('难度')+seg('difficulty',matchRules.list(m.id),matchRules.list(m.id).indexOf(mode))+'<p>'+(o.variant?o.variant+' · 限时参考　':'')+'开局估算 '+range(o.openingRange)+' 人，含我方</p>'+group('我方人数')+seg('members',['1 人','2 人','3 人'],members-1)+group('本局目标')+seg('goalPick',goals,goal)+'<div id="startOptions">'+startOptions()+'</div>'+'<p>开局后锁定地图和难度，可随时切换目标。</p>','start',btn('begin',s.match?'结束原局并开始':'开始对局','primary'))
 }
 Object.assign(actions,{
  home:()=>home(),start:()=>{pickMap(false)},study:()=>{changing=false;pickMap(true)},
@@ -91,10 +107,10 @@ Object.assign(actions,{
  begin:()=>{if(s.match)return confirmReplace('fresh');go('fresh')},
 fresh:startRound,recent:()=>{studyIntent=false;go('pick:'+s.recent)},
  continue:()=>{setup=false;screenName='play';liveView()},review:()=>historyList(),
- settings:()=>{screenName='settings';page('设置',row('network','网络与连接',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('tour','重新体验首次使用','','sync'))}
+ settings:()=>{screenName='settings';page('设置',row('network','网络与连接',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('guide','开局指南','AI 与麦克风','book'))}
 })
 function confirmReplace(a){popup('本局仍在进行','<p>继续会把本局存入历史复盘，然后开始新对局。</p>'+btn(a,'结束本局并继续','primary')+btn('close','保留本局','fill'))}
-function display(){popup('显示与交互','<div class="displayChoices">'+group('报点样式')+seg('style',['极简','详细'],s.style)+group('标记容量')+seg('limit',['轻量档（4 个）','标准档（8 个）'],s.limit)+sw('risk','危险区域',s.risk)+group('报点显示时间')+seg('ttl',periodLabels,s.ttl,'seg durations')+'</div>'+'<p>航天基地按已知通路估算危险范围，缺少通路时仅提示报点附近。颜色不代表真实轨迹。满额移除最早标记，历史保留。</p>')}
+function display(){popup('显示与交互','<div class="displayChoices">'+group('报点样式')+seg('style',['极简','详细'],s.style)+group('标记容量')+seg('limit',['轻量档（4 个）','标准档（8 个）'],s.limit)+sw('risk','危险区域',s.risk)+group('报点显示时间')+seg('ttl',periodLabels,s.ttl,'seg durations')+'</div>'+'<p>六图按已知通路估算危险范围，缺少通路时仅提示报点附近。颜色不代表真实轨迹。满额移除最早标记，历史保留。</p>')}
 maps.forEach((_,n)=>actions['setPer'+n]=i=>{s.per[n]=+i;save();ai()})
 for(const k of ['style','ttl','limit'])actions[k]=i=>{
  if(s[k]===+i)return
@@ -127,7 +143,7 @@ Object.assign(actions,{
  privacy:()=>popup('隐私与数据',info('保存位置','当前浏览器')+info('已归档',s.archive.length+' 局')+'<p>清理浏览器网站数据会丢失本机记录，连接后会向 DeepSeek 发送本局相关信息，云端语音另发音频。浏览器听写由系统服务处理。授权仅保留到刷新或关闭。</p>'+btn('clearAsk','清空历史复盘','warn fill')),
  clearAsk:()=>popup('清空所有历史复盘？','<p>当前对局会保留。删除后无法恢复。</p>'+btn('close','取消','primary')+btn('clearArchive','确认清空','warn fill')),
  clearArchive:()=>{s.archive=[];reviewRound=null;save();note('已清空历史复盘')},
- about:()=>popup('系统与关于',info('手机版','AI 战术版 2.0')+info('业务基线','18667')+'<p>本地规则负责即时落图和人数估算。连接 DeepSeek 后自动结合报点分析行动。危险区域仅为推测。</p>'),
+ about:()=>popup('系统与关于',info('手机版','战术助手 2.3')+info('业务基线','18667')+'<p>本地规则负责即时落图和人数估算。连接 DeepSeek 后自动结合报点分析行动。危险区域仅为推测。</p>'),
  display,ai,defaultGoal:i=>{s.goal=+i;s.byMap=false;save();ai()},
  byMap:()=>{s.byMap=!s.byMap;save();ai()},
  per:i=>popup(maps[i].name,seg('setPer'+i,goals,s.per[i]),'ai')
@@ -138,7 +154,7 @@ function ai(){
 function fitKeyboard(){
  const vv=window.visualViewport
  if(!vv)return
- sheet.style.maxHeight=Math.min(innerHeight*.9,vv.height-12)+'px'
+ sheet.style.maxHeight='calc('+Math.min(innerHeight*.9,vv.height-12)+'px / var(--dialog-scale,1))'
  sheet.style.top=(vv.offsetTop+6)+'px'
  sheet.style.bottom=Math.max(0,innerHeight-vv.offsetTop-vv.height+6)+'px'
  if(sheet.open&&document.activeElement?.matches('input'))document.activeElement.scrollIntoView({block:'nearest'})
@@ -659,6 +675,7 @@ function startRound(){
  s.match={i:mapId,mode,members,goal,id:crypto.randomUUID(),created:Date.now(),events:[]}
  zoom=false;focusPos=null;historyOpen=true
  cancelAnalysis();save();go('continue')
+ if(preflight())startListening()
 }
 function textOf(e){return (e.speech?'语音 · ':'')+e.text+(e.feedback?'　'+e.feedback:'')}
 function undoAt(i){
@@ -712,7 +729,7 @@ function controls(){
  const r=s.match,m=maps[r.i]
  app.innerHTML='<div class="col oled">'+head('对局控制','backGame','<time id="ctimer">'+duration(Date.now()-r.created)+'</time>')+
  '<div class="scroll" id="manage"><div class="controlGrid">'+
- '<div class="mission"><img alt="" src="'+m.hd+'"><div class="context"><div class="brow">'+listenButton()+'</div><h2>'+m.name+'</h2><div>'+r.mode+'　·　我方 '+r.members+' 人　·　'+goals[r.goal]+'</div></div></div>'+
+ '<div class="mission"><img alt="" src="'+m.preview+'"><div class="context"><div class="brow">'+listenButton()+'</div><h2>'+m.name+'</h2><div>'+r.mode+'　·　我方 '+r.members+' 人　·　'+goals[r.goal]+'</div></div></div>'+
  '<div class="controlRows">'+row('display','显示与交互',s.style?'详细':'极简','display')+row('audio','收音设置',audioSummary(),'live')+row('network','连接诊断',esc(aiStatus()),'net')+
  row('listenMenu','语音报点',listenLabel(),'mic')+row('switch','换地图 / 新一局','','map')+row('home','保留对局，返回首页','','history')+'</div></div></div>'+
  '<footer>'+btn('backGame',icon('play')+'继续对局','primary')+btn('end',icon('exit')+'结束对局','warn')+'</footer></div>'
@@ -727,7 +744,7 @@ function historyList(){
  (s.archive.map((r,i)=>{
  const date=day(r.created),subtitle=prev!==date?'<div class="brow date">'+date+'</div>':''
  prev=date
- return subtitle+btn('recap:'+i,'<img alt="" src="'+maps[r.i].hd+'"><span><b>'+maps[r.i].name+'</b>　'+r.mode+
+ return subtitle+btn('recap:'+i,'<img alt="" src="'+maps[r.i].preview+'"><span><b>'+maps[r.i].name+'</b>　'+r.mode+
  '<small>'+stamp(r.created).slice(0,5)+'　·　'+goals[r.goal]+'　·　'+r.events.length+' 条报点'+'</small></span>'+icon('forward',17),'round')
  }).join('')||'<div class="empty">'+icon('history',38)+'<h2>还没有结束的对局</h2><p>结束对局后，可以在这里回看战况和报点。</p>'+btn('home','返回首页','link')+'</div>')+'</div>'
 }
@@ -738,7 +755,7 @@ function summary(i,finished=false){
  screenName='recap';reviewRound=r
  const m=maps[r.i],count=r.events.length
  app.innerHTML=head('对局复盘',finished?'home':'review',btn(finished?'review':'home',finished?'历史复盘':'首页','link'))+
- '<section class="playback"><div class="still"><div class="replayMap"><img src="'+m.hd+'" alt=""><div id="track"></div></div><div class="caption"><b>'+m.name+' · '+r.mode+'</b><small>'+day(r.created)+'　'+stamp(r.created)+'</small></div></div>'+
+ '<section class="playback"><div class="still"><div class="replayMap"><img src="'+m.preview+'" alt=""><div id="track"></div></div><div class="caption"><b>'+m.name+' · '+r.mode+'</b><small>'+day(r.created)+'　'+stamp(r.created)+'</small></div></div>'+
  '<div class="col pad"><div class="bar meta"><small>'+goals[r.goal]+' · 我方 '+r.members+' 人</small><small>'+(r.ended?'用时 '+duration(r.ended-r.created):'历史记录')+'</small></div>'+stats(r)+
  '<div class="bar navEvents">'+btn('prevEvent',icon('back'),'','aria-label="上一条"')+'<b id="counter"></b>'+btn('nextEvent',icon('forward'),'','aria-label="下一条"')+'</div>'+
  '<div class="scroll" id="events">'+(r.events.map((e,n)=>btn('timeline:'+n,'<time>'+stamp(e.t)+'</time><i></i><span>'+esc(textOf(e))+(e.undo?' · 已撤回':'')+'</span>','entry '+(e.undo?'dim':e.k==='team'?'mint':threats.includes(e.k)?'warn':''))).join('')||'<p>本局没有报点</p>')+'</div></div></section>'+
@@ -1090,8 +1107,7 @@ function mountChart(){
 function paint(){
  const c=$('chart');if(!c)return;hit=[]
  if(!["study","play"].includes(screenName))return;const study=screenName==='study',r=s.match,m=maps[study?mapId:r.i],v=m.view
- let img=images.get(m.id)
- if(!img){img=new Image;images.set(m.id,img);img.onload=paint;img.src=m.hd}
+ const img=currentImage(m,c)
  if(!img.naturalWidth)return
  const w=c.clientWidth,h=c.clientHeight,dpr=Math.min((devicePixelRatio||1)*c.getBoundingClientRect().width/w,3)
  if(!w||!h)return
@@ -1393,6 +1409,7 @@ const hasAI=()=>!!cloud.client
 const usesASR=()=>s.recognizer==='deepseek'
 const aiStatus=()=>cloud.phase==='checking'?'连接中…':cloud.phase==='error'?cloud.problem:hasAI()?(navigator.onLine?'已连接':'网络离线'):'未连接'
 function syncStatus(){
+ refreshStart()
  const b=$('apiState')
  if(b)b.textContent=aiStatus()
  const aside=document.querySelector('aside small')
@@ -1466,6 +1483,7 @@ function cancelAnalysis(){
  cloud.turn++;cloud.pending=null;cloud.reply=null;cloud.job=null
 }
 function unlink(silent=false){
+ if(armedEngine==='deepseek')armedEngine=''
  cancelAnalysis()
  if(usesASR()&&listening.wanted)stopListening()
  cloud.epoch++;cloud.client?.close();cloud.client=null;cloud.phase='off';cloud.problem=''
@@ -1480,6 +1498,11 @@ async function link(retry=false){
    client=retry?cloud.client:makeClient(field.value.trim())
    if(field)field.value=''
    cloud.phase='checking';syncStatus()
+   if($('walk1')){
+     const b=sheet.querySelector('[data-a="linkAPI"],[data-a="retryAPI"]')
+     if(b){b.textContent='检查中…';b.disabled=true}
+     if($('skipApi'))$('skipApi').disabled=true
+   }
    await client.check()
    if(epoch!==cloud.epoch){client.close();return}
    cloud.client=client;cloud.phase='ok';cloud.problem=''
@@ -1491,13 +1514,14 @@ async function link(retry=false){
    cloud.phase='error';cloud.problem=err.message
  }
  syncStatus()
- if(sheet.open&&modal===$('apiState'))apiDialog()
+ if(sheet.open&&modal===$('apiState'))$('walk1')?guideAPI():apiDialog()
 }
 Object.assign(actions,{cloudAPI:apiDialog,network:explainConnection,linkAPI:()=>link(),retryAPI:()=>link(true),unlink:()=>unlink(),chooseASR,
  useEngine:name=>{
    if(listening.wanted)return listenMenu()
    if(name==='deepseek'&&!hasAI())return apiDialog()
    if(name==='browser'&&!Recognition)return note('系统不支持听写，可改用 DeepSeek 短句')
+   if(s.recognizer!==name)armedEngine=''
    s.recognizer=name;save();redraw();chooseASR()
  },
  askAI:()=>{if(!hasAI())return apiDialog();queueAnalysis(true)}
@@ -1737,7 +1761,7 @@ function setupLayout(){
  }
  if(screen==='prep'&&!$('prepArt')){
    const art=document.createElement('div')
-   art.id='prepArt';art.innerHTML='<img alt="" src="'+maps[mapId].hd+'">'
+   art.id='prepArt';art.innerHTML='<img alt="" src="'+maps[mapId].preview+'">'
    app.querySelector('.body')?.before(art)
  }
 }
@@ -1748,10 +1772,197 @@ function fitPortrait(){
  const scale=innerWidth<=innerHeight&&innerWidth>=650?
    Math.max(1,Math.min(3,innerWidth/488,innerHeight/820)):1
  document.documentElement.style.setProperty('--portrait-scale',String(scale))
+ const desktopScale=Math.max(1,Math.min(3,innerWidth/1660,innerHeight/1080))
+ document.documentElement.style.setProperty('--desktop-scale',String(desktopScale))
+ document.documentElement.style.setProperty('--dialog-scale',String(wideScreen.matches?desktopScale:scale))
+ if($('chart'))requestAnimationFrame(paint)
 }
 fitPortrait()
 window.addEventListener('resize',fitPortrait)
 
+
+// Only the rules, ledger and speech modules need the heavier game bundle.
+let engineLoaded=false,engineJob=null,routeTicket=0
+function loadEngine(){
+ if(engineLoaded)return Promise.resolve(true)
+ if(engineJob)return engineJob
+ engineJob=new Promise(resolve=>{
+   const el=document.createElement('script')
+   el.src='./round-pack.js?v=59bd9d14cec5'
+   el.onload=()=>{
+     engineLoaded=typeof mapScene!=='undefined'&&typeof voiceAudio!=='undefined'&&typeof battleIntel!=='undefined'
+     engineJob=null;resolve(engineLoaded)
+   }
+   el.onerror=()=>{el.remove();engineJob=null;resolve(false)}
+   document.head.append(el)
+ })
+ return engineJob
+}
+function enterWhenReady(action){
+ const ticket=++routeTicket
+ const which=action==='continue'?s.match?.i:action.startsWith('recap:')?s.archive[+action.split(':')[1]]?.i:mapId
+ const m=maps[which]
+ if(!m)return home()
+ mapImage(m)
+ const draw=failed=>{
+   screenName='opening'
+   app.innerHTML='<div class="opening" role="status"><img alt="" src="'+m.preview+'"><h2>'+m.name+'</h2><p>'+(failed?'对局组件加载失败，请检查网络后重试。':'正在载入对局…')+'</p>'+
+    (failed?btn(action,'重新加载','primary'):'')+btn('home','返回首页','link')+'</div>'
+ }
+ draw(false)
+ loadEngine().then(ok=>{
+   if(ticket!==routeTicket||screenName!=='opening')return
+   if(ok)go(action)
+   else draw(true)
+ })
+}
+function go(a){
+ const [k,...v]=a.split(':')
+ if(!engineLoaded&&['fresh','continue','recap'].includes(k))return enterWhenReady(a)
+ if(!['retryMap','testMic'].includes(k))routeTicket++
+ if(actions[k])actions[k](...v)
+}
+// Thumbnail and full map use identical framing. The ready image always belongs
+// to this map. A late response may fill the cache but cannot draw over another map.
+function mapImage(m){
+ let pair=images.get(m.id)
+ if(pair)return pair
+ pair={small:new Image(),full:new Image(),failed:false}
+ pair.full.alt=''
+ images.set(m.id,pair)
+ const update=()=>{
+   if(images.get(m.id)!==pair)return
+   if(screenName==='play'&&maps[s.match?.i]===m||screenName==='study'&&maps[mapId]===m)paint()
+   refreshArt()
+ }
+ pair.small.onload=update
+ pair.full.onload=update
+ pair.full.onerror=()=>{pair.failed=true;update()}
+ pair.small.src=m.preview
+ pair.full.src=m.hd
+ return pair
+}
+function currentImage(m,canvas){
+ const pair=mapImage(m),loaded=pair.full.naturalWidth>0
+ canvas.dataset.resolution=loaded?'full':pair.failed?'failed':pair.small.naturalWidth?'preview':'pending'
+ const parent=canvas.parentElement
+ let bar=parent.querySelector('.mapStatus')
+ if(loaded)bar?.remove()
+ else{
+  if(!bar){bar=document.createElement('div');bar.className='mapStatus';bar.setAttribute('role','status');parent.append(bar)}
+  bar.innerHTML=pair.failed?btn('retryMap','重新加载地图 '+icon('sync',16)):'正在加载高清地图…'
+ }
+ return loaded?pair.full:pair.small
+}
+function refreshArt(){
+ const m=screenName==='prep'?maps[mapId]:screenName==='recap'?maps[reviewRound?.i]:null
+ if(!m)return
+ const slot=app.querySelector('#prepArt,.replayMap')
+ if(!slot)return
+ const pair=mapImage(m),img=slot.querySelector('img')
+ if(pair.full.naturalWidth&&img!==pair.full)img.replaceWith(pair.full)
+ if(pair.failed&&!slot.querySelector('.mapStatus')){
+   slot.insertAdjacentHTML('beforeend','<div class="mapStatus">'+btn('retryMap','重新加载地图 '+icon('sync',16))+'</div>')
+ }
+}
+actions.retryMap=()=>{
+ const m=maps[screenName==='play'?s.match?.i:screenName==='recap'?reviewRound?.i:mapId]
+ if(!m)return
+ images.delete(m.id)
+ app.querySelector('.mapStatus')?.remove()
+ mapImage(m);paint()
+}
+new MutationObserver(refreshArt).observe(app,{childList:true})
+
+// A microphone choice belongs to the current page and recognizer only.
+// Never restore a listening intent from browser storage or a previous tab.
+let armedEngine='',setupOrigin='home'
+const preflight=()=>!!armedEngine&&armedEngine===(usesASR()?'deepseek':'browser')&&(!usesASR()||hasAI())
+function refreshStart(){
+ if(screenName!=='prep')return
+ const b=$('startOptions')
+ if(b)b.innerHTML=startOptions()
+}
+function startOptions(){
+ return row('prepAPI','战术 API',esc(aiStatus()),'net')+
+    row('audio','开局语音',preflight()?'自动监听 · '+engineLabel():'关闭 · 点此设置','mic')+
+    (preflight()?'<p class="preNote">点击开始后自动监听。局中点「监听中」可暂停。</p>':'')
+}
+function wizard(n,body){
+ const items=['连接 AI','设置语音','开始报点']
+ popup('开局指南','<div class="walk" id="walk'+n+'"><div class="steps">'+items.map((label,i)=>'<span '+(i+1===n?'aria-current="step"':'')+'>'+String(i+1).padStart(2,'0')+' '+label+'</span>').join('')+'</div>'+body+'</div>')
+ sheet.scrollTop=0
+}
+function guideAPI(){
+ const ready=hasAI()&&cloud.phase==='ok'&&navigator.onLine
+ wizard(1,'<h2>让 AI 根据报点给出建议</h2>'+
+   '<p>开局后，AI 会结合位置、敌情和目标，告诉你下一步去哪、何时撤退。</p>'+
+   info('战术 API','<span id="apiState" role="status">'+esc(aiStatus())+'</span>')+
+   (ready?info('战术模型',esc(cloud.client.model)):
+    (!hasAI()?'<ol><li>打开 <a target="_blank" rel="noopener noreferrer" href="https://platform.deepseek.com/api_keys">DeepSeek 开放平台 ↗</a>，登录后在 API Keys 创建并复制专用密钥。</li><li>回到此页粘贴密钥，点「检查并连接」。</li></ol>'+
+     '<input type="password" id="aiKey" aria-label="DeepSeek API Key" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="244" placeholder="粘贴自己的 API Key">':'')+
+    '<p class="fine">只在当前页面使用，刷新后需重连。局内报点会发给 DeepSeek 分析，按你的账户计费。请勿分享密钥。</p>'+
+    btn(hasAI()?'retryAPI':'linkAPI',cloud.phase==='checking'?'检查中…':'检查并连接','primary','data-keep'+(cloud.phase==='checking'?' disabled':'')))+
+   (ready?btn('guideMic','下一步 · 设置语音 '+icon('right',16),'primary'):
+     btn('guideMic',hasAI()?'继续设置语音':'暂不连接，先用本地功能','fill link','id="skipApi"')))
+}
+function micIssue(){
+ return micBlock()||(usesASR()?(!hasAI()?'需要先连接 DeepSeek。':!AudioAPI?'当前浏览器不支持实时采音。':''):Recognition?'':'浏览器不支持听写，可连接 DeepSeek 或用文字报点。')
+}
+function guideMic(){
+ if(listening.wanted)return listenMenu()
+ if(!hasAI()&&usesASR()&&Recognition){s.recognizer='browser';save()}
+ const issue=micIssue()
+ const mode=(id,label,status)=>btn('guideEngine:'+id,label+'<small>'+status+'</small>',(id==='deepseek')===usesASR()?'on':'','aria-pressed="'+((id==='deepseek')===usesASR())+'"')
+ wizard(2,'<h2>开局就能语音报点</h2>'+
+  '<div class="engines">'+mode('deepseek','DeepSeek 短句',hasAI()?'已连接':'去连接 API')+mode('browser','浏览器听写',Recognition?'系统识别':'不可用')+'</div>'+
+  '<section id="micPanel" data-keep><div class="micTitle">'+icon('mic',18)+'麦克风<small id="micState" role="status">'+(issue?'待设置':'待测试')+'</small></div>'+
+  '<div id="meter" aria-label="麦克风音量" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>'+
+  '<p id="micInfo">'+esc(issue||'点下方按钮，选择「允许」，再说一句话看音量条。这里只测音量，不上传声音。')+'</p>'+
+  btn('testMic','允许并测试麦克风','fill link',issue?'disabled':'')+'</section>'+
+  '<p class="fine">'+(usesASR()?'开局后短音频发往 DeepSeek，按账户计费。':'开局后浏览器可能使用在线语音识别。')+'仅本页有效，每局结束即停。</p>'+
+  btn('armMic','开局自动监听','primary',issue?'disabled':'data-keep')+
+  btn('manualMic',setupOrigin==='prep'?'关闭开局监听':'先用文字报点','fill link')+
+  (setupOrigin==='prep'?'':btn('guideAPI','上一步','fill link')))
+}
+function guideReady(){
+ releaseAudio()
+ if(setupOrigin==='prep'){sheet.close();refreshStart();return}
+ wizard(3,'<h2>'+(preflight()?'选图后，开局自动监听':'准备好第一条报点')+'</h2>'+
+   '<p>选地图和难度，再确认我方人数和目标。</p>'+
+   '<div class="sayExample"><small>先报位置</small><b>我们现在在中控。</b><small>再报敌情和方向</small><b>中控桥上有一队人往核心走。</b></div>'+
+   '<p>'+(preflight()?'开局后看到「监听中」就可以直接说话。每句稍停一下，会自动标记和记录。点「监听中」暂停，切到后台也会暂停。':'点地图下方「报点」输入短句，也可以随时点「语音报点」开始监听。')+'</p>'+
+   '<p class="fine">误报可在历史中点开撤回。切换底部策略会刷新战术建议。</p>'+
+   btn('readyPick','选择地图 '+icon('right',16),'primary')+btn('guideMic','返回语音设置','fill link'))
+}
+Object.assign(actions,{
+ readyPick:()=>go('try'),
+ guide:()=>{setupOrigin='home';guideAPI()},
+ prepAPI:()=>{setupOrigin='prep';hasAI()?apiDialog():guideAPI()},
+ guideAPI,guideMic,audio:()=>{if(screenName!=='prep')return openMicrophone();setupOrigin='prep';guideMic()},
+ guideEngine:id=>{
+   if(id==='deepseek'&&!hasAI())return guideAPI()
+   if(id==='browser'&&!Recognition)return note('当前浏览器不支持听写，可以改用 DeepSeek 或文字。')
+   s.recognizer=id;armedEngine='';save();refreshStart();guideMic()
+ },
+ armMic:async()=>{
+   const owner=$('micPanel')
+   if(!owner||micIssue())return
+   if(!capture){
+     const arm=sheet.querySelector('[data-a="armMic"]')
+     arm.disabled=true;arm.textContent='等待麦克风授权…'
+     await testMic()
+     if(!owner.isConnected||!sheet.open)return
+     arm.disabled=false;arm.textContent='开局自动监听'
+   }
+   const track=capture?.stream?.getAudioTracks()[0]
+   if(!track||track.readyState!=='live'||track.muted)return
+   armedEngine=usesASR()?'deepseek':'browser'
+   guideReady()
+ },
+ manualMic:()=>{armedEngine='';guideReady()}
+})
+sheet.addEventListener('close',refreshStart)
 
 if(s.match&&!s.parked)go('continue');else home(!s.done);setInterval(clockTick,1000);
 new ResizeObserver(()=>{if(screenName==='recap')$('events')?.querySelector('.selected')?.scrollIntoView({block:'nearest'})}).observe(app)

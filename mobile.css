@@ -165,8 +165,53 @@ button:disabled::before{display:none}
 dialog{margin:auto;overflow-y:auto}dialog input,dialog select{font-size:16px}#toast{pointer-events:none}.entry span{overflow-wrap:anywhere}
 @media(max-height:500px){dialog .bar{min-height:36px}dialog p{margin:5px 0}}
 .entry time{white-space:nowrap;flex-shrink:0}.entry span{min-width:0}.entry svg{flex-shrink:0}
+/* Local feedback belongs to the map control; keep the tactics feed and hits clear. */
+#riskHint{
+ position:absolute;bottom:calc(100% - 13px);z-index:1;display:flex;align-items:center;
+ gap:7px;color:#d6e2e4;font-size:13px;font-weight:500;line-height:20px;white-space:nowrap;
+ pointer-events:none;padding:6px 10px;background:rgba(4,12,14,.95);
+ border:1px solid #3a4a4e;border-radius:7px;box-shadow:0 3px 9px #0004;
+ animation:hintFade 1.52s ease both
+}
+#riskHint svg{color:var(--dim)}
+#riskHint.shown{border-color:#745438;color:#ffe3be}
+#riskHint.shown svg{color:var(--hot)}
+@keyframes hintFade{0%,100%{opacity:0}10%,78%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#riskHint{animation:none}}
+.micTitle,.voiceHeader{display:flex;align-items:center;gap:8px}
+.micTitle{padding:20px 0 16px;font-weight:600}
+.micTitle svg,.micTitle small{color:var(--mint)}
+.micTitle small,.voiceHeader button{margin-left:auto}
+#meter{height:10px;background:#1c3033;overflow:hidden;border-radius:2px;mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 9px)}
+#meter i{display:block;height:100%;background:var(--mint);transform:scaleX(0);transform-origin:left}
+#micInfo,#speechStatus{overflow-wrap:anywhere}
+#micInfo{min-height:3.3em}
+#micPanel{display:block;margin-bottom:12px}
+#micPanel button,#speechBox button{width:100%;min-height:46px}
+.micHelp .row{font-size:15px;min-height:47px}
+.micHelp p,#speechStatus{font-size:13px}
+.panel .bar .voiceShortcut{padding:0 4px;color:var(--mint);min-height:44px}
+.voiceHeader button{font-size:14px;padding:0 4px}
+#speechBox{border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:6px}
+#speechStatus{margin-top:0}
+#speechBox button.primary{margin-top:0}
+#speechBox button.link{font-size:14px;color:var(--dim)}
+#reportText[readonly]{opacity:.7}
+.voiceShortcut[data-phase="active"]{color:var(--mint)}
+button.voiceShortcut[aria-pressed=true]::before{opacity:0}
+button.voiceShortcut[aria-pressed=true]:active::before{opacity:1}
+.mission .voiceShortcut{font-size:14px;padding-inline:0}
+button.voiceShortcut:is([data-phase="wait"],[data-phase="failed"],[data-phase="paused"],[data-phase="hidden"]){color:var(--hot)}
+#listenOptions .row{min-height:50px}
+#listenOptions p{font-size:14px}
+#listenOptions p+p{font-size:13px}
+#listenOptions .primary{margin-block:8px}
+#listenOptions .fill{width:100%}
 @container (height < 650px) and (aspect-ratio <= 1/1){
  .panel #guide h2{font-size:18px;line-height:1.22;margin:6px 0}
  .panel #guide p{font-size:12px;line-height:1.32;margin:5px 0}
  .panel .stats{padding-block:6px}
 }
+
+.aiLine{display:flex;align-items:center;justify-content:space-between;color:#91bcb7;font-size:13px;margin:-6px 0 4px}.aiLine button{min-height:36px;color:#66e3ce;font-size:14px}#aiKey{width:100%;font:inherit;font-size:16px;padding:12px;background:#0f1b1d;border:1px solid #395052;color:#def6f2;border-radius:8px;margin:8px 0}#aiKey:focus{outline:1px solid #5ddcc2}
+.welcome .homeActions{grid-template-columns:repeat(3,minmax(0,1fr))}.welcome .homeActions button{white-space:nowrap;padding-inline:2px}

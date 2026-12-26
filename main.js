@@ -483,7 +483,7 @@ function reportSlots(e,map){
    if(hit){
      const name=dest(hit[1])
      if(name&&!(hit[2]==='人'&&!/有|看见|看到|发现/.test(q))&&!/^(?:我|我们)在/.test(q)){
-       const kind=/枪/.test(hit[2])?'有枪声':/脚|跑/.test(hit[2])?'有脚步':'有人'
+       const kind=/打架|交火|打起来/.test(q)?'在打架':/枪/.test(hit[2])?'有枪声':/脚|跑/.test(hit[2])?'有脚步':'有人'
        result.push(name+kind);continue
      }
    }
@@ -608,7 +608,8 @@ function applyLine(run,r,e,i){
    const name=map.places.find(p=>p[1]===a.pos[0]&&p[2]===a.pos[1])?.[0]||a.label
    const toward=slots.direction?.from===name&&a.kind==='danger'?slots.direction.to:null
    mark(a.kind,name,a.pos,{id:a.id,uncertain:a.uncertain,toward,floor:a.floor})
-   messages.push((a.uncertain?'疑似':'')+labels[kinds.indexOf(a.kind)]+' · '+name+(toward?' → '+toward:''))
+   const action=a.kind==='danger'&&a.label?.endsWith('交战')?'交战':labels[kinds.indexOf(a.kind)]
+   messages.push((a.uncertain?'疑似':'')+action+' · '+name+(toward?' → '+toward:''))
  }
  const brick=realtime.brickReport(map,raw,run.pins.has('brick'))
  if(brick){
@@ -796,11 +797,138 @@ const riskLinks=[
  ['东吊','黑室','东吊'],['罐装区','东吊','both'],['蓝斜','黑室','walk'],
  ['码头','离斜','walk']
 ]
+const regionalLinks={
+ 'zero-dam':{
+  aliases:{行政区:'行政楼',主变:'主变电站',东楼:'东楼经理室'},
+  roads:[
+   ['管道','军营',133,145,148,144],['军营','工地',177,155,190,151],
+   ['军营','水泥厂',155,160,134,178],['水泥厂','河滩',123,226,114,244,125,260],
+   ['工地','西楼',222,135],['西楼','行政楼',249,149],
+   ['行政楼','东楼经理室',269,156],['行政楼','集装箱',262,136],
+   ['坝体','集装箱',235,109,252,114],['东楼经理室','停车场',303,173],
+   ['停车场','主变电站',326,202,303,194,288,201],
+   ['主变电站','小变电站',282,255,273,267],
+   ['小变电站','小军营',274,277,289,294],['小军营','游客中心',331,303,349,293,367,296],
+   ['西楼','主变电站',230,166,241,185,276,197],
+   ['河滩','小变电站',165,255,207,256,218,279,238,286]
+  ]
+ },
+ 'longbow-valley':{
+  aliases:{码头:'蓝港码头',酒店:'皇后酒店',小庄园:'小型庄园',牧场:'沙径牧场'},
+  roads:[
+   ['雷达站北厅','雷达站',257,108],['雷达站','超星车站',264,158,252,170,238,175],
+   ['雷达站','储藏站',281,144,291,146],['储藏站','储藏站码头'],
+   ['超星车站','溪谷水道',269,193],['超星车站','变电站',215,191,209,211,192,218],
+   ['超星车站','阿米亚小镇',250,224,265,250,276,257,290,245],
+   ['阿米亚小镇','小火车站',342,249,366,260,385,257],
+   ['小火车站','荒废村庄',412,261,422,276],
+   ['阿米亚小镇','皇后酒店',289,244,265,270,249,282,245,311],
+   ['皇后酒店','蓝港码头',244,333,249,361,271,353],
+   ['检查站','皇后酒店',193,359,193,330,202,317],
+   ['检查站','溪谷运河',181,366,191,371],['检查站','坠机之地',152,350,157,328],
+   ['沙径牧场','检查站',97,354,122,363],['沙径牧场','加尔比旧址',74,289,77,270],
+   ['加尔比旧址','小型庄园',87,244],['小型庄园','变电站',137,226,157,204,174,207],
+   ['小型庄园','溪谷静水湾',106,209,96,198]
+  ]
+ },
+ brakkesh:{
+  aliases:{浴场:'大浴场',营地:'阿萨拉营地'},
+  roads:[
+   ['樱桃小镇','蓝汀旅馆',140,107,142,121],['樱桃小镇','停车场',159,99,178,100],
+   ['蓝汀旅馆','停车场',170,147,182,122],['蓝汀旅馆','阿坦亚遗址',145,164],
+   ['停车场','集市',207,109],['大浴场','集市',228,92],
+   ['集市','博物馆',232,145,216,156],['阿坦亚遗址','博物馆',164,188,178,173,194,174],
+   ['蓝调山城','阿萨拉营地',298,98,310,120],
+   ['集市','阿萨拉营地',258,118,270,139,282,151,302,135],
+   ['阿萨拉营地','东桥',337,162,350,188,379,188],
+   ['阿萨拉营地','博物馆',307,138,277,167,261,183],
+   ['博物馆','塔前广场',224,207,225,228,227,262],
+   ['塔前广场','巴别塔',235,304,225,326]
+  ]
+ },
+ 'tide-prison':{
+  // Region-level approaches only. No implied vertical link through the lift
+  // or unrestricted crossing from the main island to the offshore dock.
+  roads:[
+   ['西岸','装卸区',122,268],['装卸区','办公区',165,257,204,257],
+   ['办公区','医疗区',249,261],['医疗区','禁闭区',299,261,303,251],
+   ['禁闭区','停机坪',315,231,325,217],['办公区','典狱长室',225,282],
+   ['综合区','主楼',186,152,206,153],['主楼','电梯井'],
+   ['主楼','牢房区',242,169,260,152],['牢房区','施工区',270,139,290,122],
+   ['主楼','潮汐控制室',223,126,220,103],['综合区','水动力渠',149,150,143,137]
+  ]
+ },
+ az3:{
+  roads:[
+   ['西桥','应急火电站',84,234,102,224,106,205],
+   ['应急火电站','老科学院',147,223,171,239,166,258],
+   ['应急火电站','乏燃料处理厂',105,226,105,253],
+   ['乏燃料处理厂','老科学院',131,270],['西南厂区','老科学院',163,296],
+   ['西南厂区','后处理厂',145,321],['西南厂区','运输仓库',178,312,194,326],
+   ['应急火电站','核心反应堆',165,201,183,202],
+   ['核心反应堆','核心区',224,191],['石棺','核心区',235,176],
+   ['核心区','汽轮机室',245,207],['核心反应堆','汽轮机室',234,214],
+   ['核心区','仿星器研究所',278,190,311,190,326,201],
+   ['东桥','海水处理区',412,193,412,225,396,225],
+   ['海水处理区','仿星器研究所',357,224],['仿星器研究所','压水堆',346,184],
+   ['废水堆放区','压水堆',347,130],['海水处理区','东南厂区',373,237],
+   ['东南厂区','海边办公楼',376,270]
+  ]
+ }
+}
+// Expand regional report evidence along curated polylines only. The first
+// and last points always come from the active round's own index.
+function regionalPaths(m,map,roads){
+ const node=new Map(map.places.map(([n,x,y])=>[n,[x,y]]))
+ const canonical=n=>roads.aliases?.[n]||n
+ const source=canonical(m.name),dest=canonical(m.toward)
+ if(!node.has(source)||!map.frame||dest===source)return []
+ const [cx,cy,span]=map.frame
+ const graph=new Map()
+ function link(a,b,bends){
+   if(!graph.has(a))graph.set(a,[])
+   graph.get(a).push({to:b,bends})
+ }
+ for(const [a,b,...coords] of roads.roads){
+   if(!node.has(a)||!node.has(b))continue
+   const bends=[]
+   for(let i=0;i<coords.length;i+=2)bends.push([cx+(coords[i]-240)*span/480,cy+(coords[i+1]-240)*span/480])
+   link(a,b,bends);link(b,a,bends.slice().reverse())
+ }
+ const speed=3.5,reach=172
+ const queue=[{n:source,d:0,depth:0}],best=new Map(),paths=[]
+ // First arrival wins even where two streets join. Don't grow a feedback
+ // loop back towards the origin, or treat a later branch as a second sighting.
+ while(queue.length){
+   queue.sort((a,b)=>b.d-a.d)
+   const item=queue.pop()
+   if(best.has(item.n))continue
+   best.set(item.n,item)
+   if(item.sections)paths.push(...item.sections)
+   if(item.depth>=3||item.d>=reach)continue
+   for(const {to,bends} of graph.get(item.n)||[]){
+     if(best.has(to))continue
+     const first=item.first||to,sections=[]
+     let a=item.depth?node.get(item.n):m.pos,d=item.d
+     for(const b of [...bends,node.get(to)]){
+       const len=Math.hypot(b[0]-a[0],b[1]-a[1])
+       if(len>0)sections.push({from:item.n,to,a,b,first,start:d/speed,end:(d+len)/speed,dist:d})
+       d+=len;a=b
+     }
+     if(d<=reach)queue.push({n:to,d,depth:item.depth+1,sections,first})
+   }
+ }
+ const heading=dest&&['seen','danger'].includes(m.kind)?best.get(dest)?.first:null
+ if(dest&&!heading)return []
+ const influence=heading?Math.max(0,1-m.age/32):0
+ return paths.map(p=>({...p,weight:(122+(p.first===heading?133:-69)*influence)/255}))
+}
 function riskPaths(m,map,facilities){
- if(map.id!=='space-base'||m.floor||m.kind==='opening'||m.uncertain)return []
+ if(m.floor||m.kind==='opening'||m.uncertain)return []
  const nodes=new Map(map.places.map(([name,x,y])=>[name,[x,y]]))
  const source=nodes.get(m.name)
  if(!source||pinKey(source)!==pinKey(m.pos))return []
+ if(map.id!=='space-base')return regionalLinks[map.id]?regionalPaths(m,map,regionalLinks[map.id]):[]
  const gates=new Map(facilities.map(f=>[f.key,f]))
  const graph=new Map()
  function add(a,b,gate){
@@ -872,7 +1000,7 @@ function drawRanges(g,c,r,pins,proj,scale,w,h){
  if(door&&!signals.some(x=>pinKey(x.pos)===pinKey(door.pin)))signals.push({pos:door.pin,age:age(door),kind:'opening'})
  c.dataset.riskCount=s.risk?signals.length:0
  const paths=s.risk?signals.map(m=>riskPaths(m,projectRound(r).map,facilities)):[]
- const covered=paths.flatMap((list,i)=>list.filter(p=>signals[i].age>p.start).map(p=>p.from+'→'+p.to))
+ const covered=[...new Set(paths.flatMap((list,i)=>list.filter(p=>signals[i].age>p.start).map(p=>p.from+'→'+p.to)))]
  c.dataset.riskPaths=JSON.stringify(covered)
  const control=app.querySelector('[data-a="riskQuick"]')
  if(control)control.title=s.risk?(covered.length?'参考通路推演 · 非实测轨迹':'无可用通路时仅提示报点附近'):'显示危险区域'
@@ -949,7 +1077,7 @@ function mountChart(){
  if(prior)observer.unobserve(prior)
  const canvas=prior=$('chart');observer.observe(canvas)
  canvas.onclick=ev=>{
- const b=canvas.getBoundingClientRect(),x=ev.clientX-b.left,y=ev.clientY-b.top
+ const b=canvas.getBoundingClientRect(),x=(ev.clientX-b.left)*canvas.clientWidth/b.width,y=(ev.clientY-b.top)*canvas.clientHeight/b.height
  const dist=h=>Math.hypot(h.x-x,h.y-y)
  const near=hit.slice().sort((a,b)=>dist(a)-dist(b))[0]
  if(near&&dist(near)<23)return go(near.a)
@@ -965,7 +1093,7 @@ function paint(){
  let img=images.get(m.id)
  if(!img){img=new Image;images.set(m.id,img);img.onload=paint;img.src=m.hd}
  if(!img.naturalWidth)return
- const w=c.clientWidth,h=c.clientHeight,dpr=Math.min(devicePixelRatio||1,3)
+ const w=c.clientWidth,h=c.clientHeight,dpr=Math.min((devicePixelRatio||1)*c.getBoundingClientRect().width/w,3)
  if(!w||!h)return
  const g=c.getContext('2d')
  c.width=w*dpr;c.height=h*dpr;g.scale(dpr,dpr);hit=[]
@@ -1556,7 +1684,7 @@ async function startCloudMic(){
 }
 
 // Layout follows the viewport. A resize never creates a new match or speech session.
-const wideScreen=window.matchMedia('(min-width: 900px) and (min-height: 520px)')
+const wideScreen=window.matchMedia('(orientation: landscape) and (min-width: 900px) and (min-height: 520px)')
 const topbar=document.querySelector('aside')
 const quickBar=document.createElement('div')
 quickBar.className='quickBar'
@@ -1615,6 +1743,14 @@ function setupLayout(){
 }
 new MutationObserver(setupLayout).observe(app,{childList:true})
 wideScreen.addEventListener('change',setupLayout)
+// Fit the phone stack to a tall monitor while leaving real phone sizes alone.
+function fitPortrait(){
+ const scale=innerWidth<=innerHeight&&innerWidth>=650?
+   Math.max(1,Math.min(3,innerWidth/488,innerHeight/820)):1
+ document.documentElement.style.setProperty('--portrait-scale',String(scale))
+}
+fitPortrait()
+window.addEventListener('resize',fitPortrait)
 
 
 if(s.match&&!s.parked)go('continue');else home(!s.done);setInterval(clockTick,1000);

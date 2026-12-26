@@ -119,7 +119,22 @@ const mapSpeech=(()=>{
    if(acoustic)return acoustic;
    return signalTypes.find(x=>x[1].test(spoken))?.[0];
  }
+ // Spoken status can omit 在 or 到. Require a first-person subject plus
+ // a present-time cue or completed arrival, and consume the full place slot.
+ function shortArrival(raw,map,lookup,parseFloor,speech){
+   const m=raw.match(/^(?:本人[:：])?(现在|目前|这会儿?)?(我们|我方|咱们|我俩|全队|我|本人)(现在|目前|这会儿?|已经|都已经)?[，,]?([\u3400-\u9fffA-Za-z0-9]{2,12}?)([一二两三四五六七八九1-9][楼层Ff]|[Bb][1-5])?(了|啦)?(?:啊|呀|哈)?$/);
+   if(!m||(!m[1]&&!m[3]&&!m[6])||/^(?:在|到了?|去|进|要|往|准备|快到|想去|可能)/.test(m[4]))return;
+   const [h,next]=candidates(m[4],map,speech);
+   if(!h||h.cost>1||next?.cost===h.cost||!h.exact&&(!speech||!m[1]&&!m[3]))return;
+   const anchor=lookup.get(h.name);
+   if(!anchor||/出生$|复活点|撤离|拉闸撤|丢包|飞升/.test(h.name))return;
+   return {kind:'team',anchor,floor:m[5]?parseFloor(m[5]):undefined,clause:raw,spawn:false,
+     rank:h.exact?1:.88,evidence:{mention:h.raw,canonical:h.name,match:h.exact?'catalog':'reading',role:'self'}};
+ }
+
  function identify(raw,map,lookup,parseFloor){
+   const here=shortArrival(raw,map,lookup,parseFloor,true);
+   if(here)return here;
    const s=raw.replace(prefix,'').replace(particles,'');
    const hits=scan(s,map);
    if(hits.length!==1)return;
@@ -144,7 +159,12 @@ const mapSpeech=(()=>{
    return {kind:provisional?'ping':kind==='fight'?'danger':kind,combat:kind==='fight',provisional,anchor,floor,clause:raw,spawn,rank:provisional ? .81 : h.cost ? .88 : 1,evidence};
  }
  function decode(text,map,meta,lookup,parseFloor){
-   if(!text||text.length>144||meta?.late||meta?.source!=='microphone'||meta?.speaker!=='self')return;
+   if(!text||text.length>144||meta?.late||meta?.speaker!=='self')return;
+   if(meta.source==='typed'){
+     const typed=shortArrival(text.trim().replace(/[。！!]+$/,''),map,lookup,parseFloor,false);
+     return typed?[typed]:undefined;
+   }
+   if(meta.source!=='microphone')return;
    const s=text.replace(/\s/g,'').replace(/[。！!]+$/,'')
      .replace(wrapper,match=>scan(match,map).length?match:'').replace(correction,'').replace(closing,'').replace(/才对$/,'')
      .replace(/^(?:[\u3400-\u9fff]{1,3}(?:哥|姐)|[一二三123]号|兄弟们?|各位)(?:别急|听我说|听好了)?[，,：:](?=我|咱们|这局|这把|注意|刚)/,'')

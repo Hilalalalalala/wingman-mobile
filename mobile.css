@@ -212,6 +212,7 @@ button.voiceShortcut:is([data-phase="wait"],[data-phase="failed"],[data-phase="p
 
 .aiLine{display:flex;align-items:center;justify-content:space-between;color:#91bcb7;font-size:13px;margin:-6px 0 4px}.aiLine button{min-height:36px;color:#66e3ce;font-size:14px}#aiKey{width:100%;font:inherit;font-size:16px;padding:12px;background:#0f1b1d;border:1px solid #395052;color:#def6f2;border-radius:8px;margin:8px 0}#aiKey:focus{outline:1px solid #5ddcc2}
 .welcome .homeActions{grid-template-columns:repeat(3,minmax(0,1fr))}.welcome .homeActions button{white-space:nowrap;padding-inline:2px}
+.birthQuestion{display:flex;align-items:center;gap:8px;border-bottom:1px solid #344140;font-size:14px;color:#ffd299}.birthQuestion span{flex:1}.birthQuestion button{width:auto;min-height:40px;margin:0;padding:0 8px}
 
 #prepArt,.quickBar{display:none}
 @media(orientation:portrait) and (min-width:650px){

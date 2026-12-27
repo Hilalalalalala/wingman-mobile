@@ -486,6 +486,12 @@ function reportSlots(e,map){
  if(raw.length>180||stopRewrite.test(raw))return {}
  const text=raw.replace(/^(?:(?:兄弟们?|各位|注意|注意听|听我说|我报一下|哎|呃|嗯|诶|报告)[,，：:]*)+/,'')
  const dest=word=>heardPlace(word,map,e.speech)
+ // Share literal fight reports between keyboard and final transcripts. Keep
+ // the location exact and leave speculative, past and teammate speech alone.
+ const fight=text.match(/^(?:我(?:们)?)?(?:看到|看见|听见|听到|发现)(?:了)?(?:在)?(.+)$/)
+ const clash=(fight?fight[1]:text).match(/^([\u3400-\u9fffA-Za-z0-9]{2,12}?)(?:那边|附近|里面|这边|那儿|那头|那块|那里|那)?[，,]?(?:有?(?:敌人|人|两队人?|两拨人|双方|对面|他们|两边))?(?:现在)?(?:已经|刚刚?|又|还|正在|正|开始|在)?(?:打架|打起来|开打|打起架来|打成一团|干架|对枪|交火|交上火|交战|接火|接战|互射|互打|对射)(?:了|啦|啊|呢)?$/)
+ const battle=clash&&heardPlace(clash[1],map,false)
+ if(battle)return {literal:true,text:battle+'有人',combat:battle}
  // Accept a literal report of a sound from the keyboard, without enabling
  // phonetic rewrites on typed place names or inferring a player position.
  if(!e.speech){
@@ -787,7 +793,8 @@ delete e.birth
  const sound=e.speech&&!manual&&!e.aiMark&&soundObservation(raw,map)
  const rush=!manual&&!e.aiMark&&!stopRewrite.test(raw)&&raw.trim().match(/^(?:看到|听到|发现)?([㐀-鿿A-Za-z0-9]{2,10}?)(?:有(?:人|敌人)|敌人)(?:正在|在)?(?:冲刺|疾跑|全速跑)(?:了)?[。!！]*$/)
  const sprint=rush&&heardPlace(rush[1],map,false)
- const slots=sprint?{text:sprint+'有脚步'}:sand?{text:'我在'+sand.name}:enterDorm?{text:'我在宿舍'}:sound?.text?sound:spokenEvents(e,map,previous)||reportSlots(e,map)||{}
+ const clash=!manual&&!e.aiMark&&!e.question&&reportSlots(e,map)
+ const slots=clash?.combat?clash:sprint?{text:sprint+'有脚步'}:sand?{text:'我在'+sand.name}:enterDorm?{text:'我在宿舍'}:sound?.text?sound:spokenEvents(e,map,previous)||clash||{}
  const normalized=slots.text||(e.speech?voiceAudio.normalize(raw,map,false):resolved?.rank>=.9?slot[1]+resolved.name+slot[3]+slot[4]:raw)
  const text=/^我(?:在|到|已经到|现在在|刚到)/.test(normalized)?'本人：'+normalized:normalized
  const meta={source:e.speech?'microphone':'typed',speech:!!e.speech,speaker:'self',sourceKey:r.id+'_'+i,capturedAt:e.t,rawText:raw,elapsedMs:e.t-r.created}
@@ -884,8 +891,9 @@ delete e.birth
    if(scene.observedAt(a.id)!==e.t-r.created||!kinds.includes(a.kind))continue
    const name=map.places.find(p=>p[1]===a.pos[0]&&p[2]===a.pos[1])?.[0]||a.label
    const toward=slots.direction?.from===name&&a.kind==='danger'?slots.direction.to:null
-   mark(a.kind,name,a.pos,{id:a.id,uncertain:a.uncertain,toward,floor:a.floor,sprint:sprint===name})
-   const action=a.kind==='danger'&&a.label?.endsWith('交战')?'交战':labels[kinds.indexOf(a.kind)]
+   const combat=a.kind==='danger'&&(slots.combat===name||a.label?.endsWith('交战')||job.actions?.some(act=>act.combat&&act.anchor?.name===name))
+   mark(a.kind,name,a.pos,{...(combat?{stage:'交战'}:{}),id:a.id,uncertain:a.uncertain,toward,floor:a.floor,sprint:sprint===name})
+   const action=combat?'交战':labels[kinds.indexOf(a.kind)]
    if(sand&&a.kind==='team')messages.push('我方 · '+(sand.from&&sand.from!==sand.name?sand.from+' → ':'')+sand.name+'（'+sand.reason+'）')
    else messages.push((a.uncertain?'疑似':'')+action+' · '+name+(toward?' → '+toward:''))
  }
@@ -1443,6 +1451,9 @@ function sideTime(g,opt,available){
  return box
 }
 
+const combatGlyph='M3 3 8 4 19 15 15 19 4 8ZM14 20l6-6M17 17l4 4M14 6l2-2 5-1-1 5-2 2M4 14l6 6M7 17l-4 4M5 15l1-1M9 19l1-1'
+
+
 const probe=document.createElement('canvas').getContext('2d')
 let currentLayer=0,point=0,query='',hit=[],details=false,dtab=0
 const images=new Map()
@@ -1535,13 +1546,13 @@ drawRanges(g,c,r,pins,proj,scale,w,h)
  const same=hit.filter(q=>Math.hypot(q.x-x,q.y-y)<35)
  if(same.length){x+=(x<w/2?1:-1)*38}
  hit.push({x,y,a})
- let k=e.k,isBrick=k==='brick'
- if(isBrick)WingmanC.shapes.brick='M6.5 2H17.5L19 6 16.5 22H7.5L5 6Z M5.5 6.36 12 11 18.5 6.36 M12 11V22'
+ let k=e.k==='danger'&&e.stage==='交战'?'combat':e.k,isBrick=k==='brick'
+ if(k==='combat')WingmanC.shapes.combat=combatGlyph;if(isBrick)WingmanC.shapes.brick='M6.5 2H17.5L19 6 16.5 22H7.5L5 6Z M5.5 6.36 12 11 18.5 6.36 M12 11V22'
  const timed=k!=='team'&&!isBrick,ageSec=age(e)
  const factor=Math.min(.98,w/405)
  g.save();g.scale(factor,factor)
  const relX=x/factor,relY=y/factor,dir=k==='team'&&relX>96?-1:x<w*.53?1:-1
- const label=e.provisional?e.name:k==='team'?'我方 · '+e.name:e.name+(isBrick?e.stage:WingmanC.names[k]||'')
+ const label=e.provisional?e.name:k==='team'?'我方 · '+e.name:e.name+(k==='combat'?'交战':isBrick?e.stage:WingmanC.names[k]||'')
  const targetX=Math.min(465,w/factor-4)
  const dy=relY>h/factor*.56? -28:28
  const dx=k==='team'&&dir<0?-21:dir>0?Math.min(25,targetX-relX-174):Math.max(-25,174-relX)
@@ -2176,7 +2187,7 @@ const instructions="【语音报点 v5.1】以下是每次请求都生效的语�
  '。snapshot原样返回。evidence只引用reports里的数字id，至少1条。根据最新报位、方向、撤离条件、队员资源、已搜/灭队区和目标，像带新手一样给一个明确的下步动作，说明掩体、架枪/交互方向、队友分工、何时继续和退路。每项一句不超60字。可给一条很短的关键补问。active为当前已知，超过45秒的声音及历史只作背景。未知或过期我方位置只给条件建议并询问当前位置。估算不是实时人数。不可推定墙能挡弹、门开、必有物资、满编、确定敌方路线。无烟无卡不建议交烟刷卡，不得走已封闭通道。以战况账本为准，不更改人数。marks只补本次unresolved中明确的当地直接证据，quote逐字截取，place必须是该条候选标准名，kind仅team本人明确已到、steps脚步、shot枪声、seen亲眼目击、danger有人。疑问、假设、否定、推测、计划、上局、转述不落点。无补充用空数组。'
  + '结合 situation 生成行动建议。recentPositions 按时间记录最近三处我方报位，historical 为真时只用于判断来路。movement 的计划只能作去向，不算已到；已到按当前我方位置，不能再问已明确的位置。ownRange 是我方在场人数，enemyEstimate 是全图剩余敌人数区间，不能当作附近人数、队伍或实数。结合新鲜敌情、来路、我方人数和策略，给出继续或回撤条件。人数存疑则保守处理。单人不分工，至少两人时明确谁先走、谁架枪。'
 function turnSnapshot(r,turn){
- const run=projectRound(r),active=signals(r).filter(x=>age(x)<45&&!x.uncertain).map(x=>({id:x.i+1,kind:x.k,name:x.name,pos:x.pos,age:age(x),toward:age(x)<32?x.toward:null}))
+ const run=projectRound(r),active=signals(r).filter(x=>age(x)<45&&!x.uncertain).map(x=>({id:x.i+1,kind:x.k,...(x.stage==='交战'?{event:'交战'}:{}),name:x.name,pos:x.pos,age:age(x),toward:age(x)<32?x.toward:null}))
  const ctx=run.memory.context(active.map(x=>({...x,label:x.name})),'下一步',Date.now())
  const reports=[]
  r.events.forEach((e,i)=>{

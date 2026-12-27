@@ -1377,7 +1377,7 @@ function riskPaths(m,map,facilities=[]){
  const influence=heading?Math.max(0,1-m.age/32):0
  return paths.map(p=>({...p,weight:(122+(p.first===heading?133:-69)*influence)/255}))
 }
-function shadeRisk(buf,signal,paths,project,period,unit){
+function shadeRisk(buf,signal,paths,project,period,unit,minRadius=0){
  const {kind,age:t}=signal
  if(t<0||t>=period)return
  const strength=signalWeight[kind]*lifetime(t,period)
@@ -1395,7 +1395,9 @@ function shadeRisk(buf,signal,paths,project,period,unit){
    }
  }
  // Keep the source independent of direction. With no supported route it does not grow.
- spot(signal.pos,kind==='shot'?17:kind==='steps'?12:14,1)
+ // A free pin has no road. Keep a visible rim outside the icon even on small screens.
+ const radius=kind==='shot'?17:kind==='steps'?12:14
+ spot(signal.pos,Math.max(radius,minRadius),1)
  for(const {a,b,start,end,dist,weight,sand,crossing} of paths){
    if(t<=start)continue
    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
@@ -1439,10 +1441,14 @@ function drawRanges(g,c,r,pins,proj,scale,w,h){
  if(control)control.title=s.risk?(covered.length?'红色沿通路扩展，表示敌人可能到达的范围':'无可用通路时仅提示报点附近'):'显示危险区域'
  if(s.risk&&signals.length){
    const side=Math.max(w,h),v={span:side/scale},period=periods[s.ttl],project=p=>proj(p).map(x=>x*N/side)
-   const key=JSON.stringify([r.id,period,v.span,w,h,paths,signals.map(m=>[m.kind,proj(m.pos),m.age])])
+   const key=JSON.stringify([r.id,period,v.span,w,h,paths,signals.map(m=>[m.kind,m.name,proj(m.pos),m.age])])
    if(key!==riskKey){
      const buf=pixels.data;buf.fill(0)
-     signals.forEach((m,i)=>shadeRisk(buf,m,paths[i],project,period,N/v.span))
+     signals.forEach((m,i)=>{
+       const free=m.name==='自选位置'&&!paths[i].length&&m.kind!=='opening'
+       const minRadius=free?40*Math.min(.98,w/405)/scale:0
+       shadeRisk(buf,m,paths[i],project,period,N/v.span,minRadius)
+     })
      riskCtx.putImageData(pixels,0,0);riskKey=key
    }
    g.drawImage(riskTile,0,0,side,side)

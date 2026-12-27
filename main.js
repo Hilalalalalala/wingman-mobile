@@ -463,6 +463,13 @@ function reportSlots(e,map){
  if(raw.length>180||stopRewrite.test(raw))return {}
  const text=raw.replace(/^(?:(?:兄弟们?|各位|注意|注意听|听我说|我报一下|哎|呃|嗯|诶|报告)[,，：:]*)+/,'')
  const dest=word=>heardPlace(word,map,e.speech)
+ // Accept a literal report of a sound from the keyboard, without enabling
+ // phonetic rewrites on typed place names or inferring a player position.
+ if(!e.speech){
+   const sound=text.match(/^(?:我|我们)?(?:现在|刚刚?)?(?:听见|听到)了?([\u3400-\u9fffA-Za-z0-9]{2,10}?)(?:那边|这边|附近)?(?:有|传来)?(?:一阵)?(枪声|枪响|脚步声?|跑动声)$/)
+   const place=sound&&dest(sound[1])
+   if(place)return {literal:true,text:place+(/^枪/.test(sound[2])?'有枪声':'有脚步')}
+ }
  // Do not turn a direction into an arrival, or a teammate's intention into an enemy.
  const move=text.match(/^(?:我(?:刚刚?|亲眼)?(?:看到|看见|发现)了?)?(?:在|从)?([\u3400-\u9fffA-Za-z0-9]{2,10}?)(?:上|里|那边|这边|附近)?(?:有)?(人|敌人|敌方|对面|一队人?|队人|一队敌人|[两二三四五六一1-6]个(?:人|敌人)?)[,，]?(?:他们|正在|在|已经|正|往前)*(?:往|朝着?|向)([\u3400-\u9fffA-Za-z0-9]{2,10}?)(?:那边|方向)?(?:走|跑|转|撤|冲|摸|移动|过去|去|拉)(?:过去|过来|去|了|的|啊|呢)*$/)
  if(move){
@@ -799,7 +806,7 @@ function applyLine(run,r,e,i){
  }
  const messages=[...parsed.messages]
  if(slots.relative)messages.push('沿用上一句我方位置')
- else if(!sand&&normalized!==raw&&!slots.direction)messages.push(slot&&resolved?.rank>=.9&&slot[2]!==resolved.name?slot[2]+' → '+resolved.name:'识别修正 · '+normalized)
+ else if(!sand&&!slots.literal&&normalized!==raw&&!slots.direction)messages.push(slot&&resolved?.rank>=.9&&slot[2]!==resolved.name?slot[2]+' → '+resolved.name:'识别修正 · '+normalized)
  const provisional=after.find(x=>x.id==='self-provisional')
  if(!provisional)run.pins.delete('ping:pending')
  for(const a of after){

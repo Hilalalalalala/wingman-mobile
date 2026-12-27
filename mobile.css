@@ -450,3 +450,19 @@ button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
  .splash .quickStart{margin:5px -8px 0}
  .splash .quickStart button{font-size:12px}
 }
+
+.chart .offReports{
+ position:absolute;z-index:2;display:flex;align-items:center;gap:10px;
+ width:max-content;min-height:44px;max-width:calc(100% - 24px);padding:0 14px;
+ color:#f3f8f7;background:#081315;border:1px solid #84643b;border-radius:9px;
+ font-size:15px;font-weight:500;line-height:1.35;white-space:nowrap;
+ box-shadow:0 3px 14px #0008;cursor:pointer
+}
+.offReports strong,.offReports svg{color:#ffc073;flex:none}
+.offReports span{min-width:0;overflow:hidden;text-overflow:ellipsis;border-left:1px solid #495052;padding-left:10px}
+.chart .offReports:focus-visible{outline:2px solid #ffbf73;outline-offset:2px}
+.chart .offReports:active{background:#2b2117}
+@media(max-width:480px),(max-height:480px){
+ .chart .offReports{font-size:14px;gap:7px;padding:0 10px}
+ .offReports span{padding-left:7px}
+}

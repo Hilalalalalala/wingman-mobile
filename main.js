@@ -36,7 +36,7 @@ function duration(ms){
  return [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-let screenName='',mapId=s.recent,mode='绝密',members=3,goal=2,studyIntent=false,configBack='settings',draft=null,setup=false,previewRestore=null,changing=false
+let screenName='',mapId=s.recent,mode=matchRules.list(maps[mapId].id)[0],members=3,goal=2,studyIntent=false,configBack='settings',draft=null,setup=false,previewRestore=null,changing=false
 const actions={close:()=>sheet.close(),rotate:()=>document.querySelector('main').classList.toggle('wide')}
 
 // Touch browsers may postpone :active until release. Paint on contact, while
@@ -72,7 +72,7 @@ const northRose='<svg aria-hidden="true" class="northRose" viewBox="0 0 80 90"><
 function cover(i){
  const m=maps[i]
  return '<div class="cover plate"><img alt="" decoding="async" fetchpriority="low" src="'+m['hd']+'">'+
- '<div class="plateTop"><div class="plateBrand"><svg aria-hidden="true" viewBox="0 0 36 28"><path fill="currentColor" stroke="none" d="M0 3h7l8 14 7-14h7L16 26h-3zM29 10l5-7h2L24 26h-4z"/></svg>WINGMAN</div>'+northRose+'</div>'+
+ '<div class="plateTop"><div class="plateBrand"><svg aria-hidden="true" viewBox="0 0 36 28"><path fill="currentColor" stroke="none" d="M0 4L13 8 10.8 13.1 4.2 11.1ZM36 4L23 8 25.2 13.1 31.8 11.1ZM6.2 14.5L12 16.3 18 3 24 16.3 29.8 14.5 24 24 18 17.8 12 24Z"/></svg>WINGMAN</div>'+northRose+'</div>'+
  '<div class="plateBottom"><div><small>'+plateNames[i]+'</small><h1>'+m.name+'</h1></div>'+
  '<div class="plateIndex" aria-hidden="true">0'+(i+1)+'<span>/</span>06</div></div></div>'
 }
@@ -102,7 +102,7 @@ function prep(){
 }
 Object.assign(actions,{
  home:()=>home(),start:()=>{pickMap(false)},study:()=>{changing=false;pickMap(true)},
- pick:i=>{mapId=+i;if(studyIntent)return studyStart();mode=matchRules.list(maps[i].id).at(-1);goal=s.byMap?s.per[i]:s.goal;prep()},
+ pick:i=>{mapId=+i;if(studyIntent)return studyStart();mode=matchRules.list(maps[i].id)[0];goal=s.byMap?s.per[i]:s.goal;prep()},
  difficulty:i=>{mode=matchRules.list(maps[mapId].id)[i];prep()},members:i=>{members=+i+1;prep()},goalPick:i=>{goal=+i;prep()},
  begin:()=>{if(s.match)return confirmReplace('fresh');go('fresh')},
 fresh:startRound,recent:()=>{studyIntent=false;go('pick:'+s.recent)},
@@ -191,6 +191,8 @@ function toggleRisk(){
  hint.innerHTML=icon(s.risk?'visible':'hidden',16)+(s.risk?'已显示':'已隐藏')
  hint.setAttribute('aria-label','危险区域'+hint.textContent)
  button.parentElement.append(hint)
+ const summary=button.parentElement.parentElement.querySelector('.offReports')
+ if(summary)hint.style.bottom='calc(100% + '+(button.parentElement.offsetTop-summary.offsetTop+5)+'px)'
  const left=Math.max(8,button.offsetLeft+(button.offsetWidth-hint.offsetWidth)/2)
  hint.style.left=left+'px'
  // Use the same projected positions as hit testing. Move off any nearby marker.
@@ -1430,13 +1432,50 @@ drawRanges(g,c,r,pins,proj,scale,w,h)
  taken.push([x-b/2,y-10,b,20]);g.fillStyle='#030b0edb';g.fillRect(x-b/2,y-10,b,20);g.fillStyle='#dce8e9';g.fillText(p.name,x,y)
  if(taken.length>12)break
  }
- drawDoors(g,c,r,proj,w,h);if(off.length){
- const label='↗ 区外 '+off.slice(0,2).map(e=>e.name).join(' · ')+(off.length>2?' 等 '+off.length+' 条':'')
- g.fillStyle='#0a1115ed';g.fillRect(w/2-93,h-83,186,26);g.fillStyle='#ffb463';g.fillText(label,w/2,h-70)
- hit.push({x:w/2,y:h-70,a:'outside'})
- }
+drawDoors(g,c,r,proj,w,h);outsideSummary(c,off)
 }
 actions.outside=()=>{zoom=false;focusPos=null;liveView(true)}
+
+// Use the rendered toolbar as the boundary, including its fade and safe-area padding.
+function outsideSummary(canvas,off){
+ const chart=canvas.parentElement,tools=chart.querySelector('.tools')
+ if(!tools)return
+ let badge=chart.querySelector('.offReports')
+ if(!off.length){if(badge)badge.remove();return}
+ const seen=new Set(),items=[]
+ for(const p of off){
+   const kind=labels[kinds.indexOf(p.k)]||'报点'
+   const name=p.name&&p.name!=='自选位置'?p.name+' ':''
+   const text=name+(p.uncertain?'疑似':'')+kind
+   if(!seen.has(text)){seen.add(text);items.push(text)}
+ }
+ if(!badge){
+   badge=document.createElement('button')
+   badge.type='button';badge.className='offReports';badge.dataset.a='outside'
+   badge.innerHTML='<strong></strong><span></span>'+icon('expand',16)
+   chart.appendChild(badge)
+ }
+ const title='区外 '+off.length+' 条'
+ const detail=items.join('、')
+ const summary=items.slice(0,2).join('、')+(items.length>2?'等':'')
+ badge.setAttribute('aria-label',title+'，'+detail+'，查看全图')
+ badge.title=detail+' · 查看全图'
+ if(badge.firstChild.textContent!==title)badge.firstChild.textContent=title
+ const desc=badge.querySelector('span')
+ if(desc.textContent!==summary)desc.textContent=summary
+ const place=()=>{
+   const bw=badge.offsetWidth,bh=badge.offsetHeight
+   const mid=(canvas.clientWidth-bw)/2,top=tools.offsetTop-bh-4
+   const options=[[mid,top],[12,top],[2*mid-12,top],[mid,top-bh-6],[12,top-bh-6],[2*mid-12,top-bh-6]]
+   const score=([x,y])=>y<50?Infinity:hit.filter(p=>p.x>=x-24&&p.x<=x+bw+24&&p.y>=y-24&&p.y<=y+bh+24).length
+   const best=options.reduce((prev,a)=>score(a)<score(prev)?a:prev)
+   badge.style.left=Math.round(best[0])+'px'
+   badge.style.top=Math.max(4,best[1])+'px'
+   return score(best)
+ }
+ desc.style.display=''
+ if(place()){desc.style.display='none';place()}
+}
 
 // The continuous recognizer belongs to the current match, never to a dialog.
 const listening={phase:'off',wanted:false,id:null,rec:null,wait:null,watch:null,errors:0,empty:0,why:'',recent:new Map()}
@@ -2206,7 +2245,7 @@ function setupLayout(){
  if(topbar.dataset.menu!==navId){
    topbar.dataset.menu=navId
    const items=[['home','首页'],['study','熟图模式'],['review','历史复盘'],['settings','设置']]
-   topbar.innerHTML='<div class="wordmark"><svg width="31" height="26" viewBox="0 0 36 28" aria-hidden="true"><path d="M0 3h7l8 14 7-14h7L16 26h-3zM29 10l5-7h2L24 26h-4z" fill="currentColor" stroke="none"/></svg>WINGMAN</div>'+
+   topbar.innerHTML='<div class="wordmark"><svg width="31" height="26" viewBox="0 0 36 28" aria-hidden="true"><path d="M0 4L13 8 10.8 13.1 4.2 11.1ZM36 4L23 8 25.2 13.1 31.8 11.1ZM6.2 14.5L12 16.3 18 3 24 16.3 29.8 14.5 24 24 18 17.8 12 24Z" fill="currentColor" stroke="none"/></svg>WINGMAN</div>'+
     (playing?'<div class="gameFlag">当前对局</div>':'<nav aria-label="主要导航">'+items.map(([a,t])=>btn(a,t,'',selected===a?'aria-current="page"':'')).join('')+'</nav>')+
     '<div class="desktopTools">'+btn('audio',icon('mic',17)+'收音设置')+btn('cloudAPI','<i></i><small>AI · '+esc(aiStatus())+'</small>','connection')+'</div>'
  }

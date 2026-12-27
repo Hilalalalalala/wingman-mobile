@@ -502,7 +502,11 @@ function reportSlots(e,map){
  // Do not turn a direction into an arrival, or a teammate's intention into an enemy.
  const move=text.match(/^(?:我(?:刚刚?|亲眼)?(?:看到|看见|发现)了?)?(?:在|从)?([\u3400-\u9fffA-Za-z0-9]{2,10}?)(?:上|里|那边|这边|附近)?(?:有)?(人|敌人|敌方|对面|一队人?|队人|一队敌人|[两二三四五六一1-6]个(?:人|敌人)?)[,，]?(?:他们|正在|在|已经|正|往前)*(?:往|朝着?|向)([\u3400-\u9fffA-Za-z0-9]{2,10}?)(?:那边|方向)?(?:走|跑|转|撤|冲|摸|移动|过去|去|拉)(?:过去|过来|去|了|的|啊|呢)*$/)
  if(move){
-   const from=dest(move[1]),to=dest(move[3])
+   const from=dest(move[1])
+   // Resolve only from the hostile report's own origin, never a friendly fix.
+   const sand=map.id==='space-base'&&move[3]==='沙地'
+   const to=sand?(from==='宿舍'?'宿舍沙地':from==='老大'?'牢区沙地':null):dest(move[3])
+   if(sand&&from&&!to)return {text:from+'有人'}
    if(from&&to&&from!==to)return {text:from+'有人',direction:{from,to}}
  }
  if(!e.speech)return {}
@@ -1112,10 +1116,17 @@ Object.assign(actions,{
    ctx.lineTo(5,open?-5:-1);ctx.stroke();ctx.beginPath();ctx.roundRect(-8,-1,16,11,2);ctx.stroke();
    ctx.fillStyle=color;ctx.fillRect(-1.2,2,2.4,5);ctx.restore();
  }
-// Regional links only, from the Space Base 2.0 connection index. No pixel is a claim of
+// Space Base 2.0 area links with approximate bends traced on the full map. No pixel is a claim of
 // visibility, measured walking time or bullet cover. Never synthesize links by proximity.
 const riskLinks=[
- ['宿舍','西大','both'],['中控','中控桥','both'],['中控桥','核心','both'],
+ ['宿舍','西大','both',[[172,186],[176,197],[185,207]]],
+ ['中控','中控桥','both'],['中控桥','核心','both'],
+ // Approaches stop at the gates. Only the separate gated edges can enter the core.
+ ['宿舍','宿舍沙地','both',[[171,165],[182,158],[191,155]]],
+ ['宿舍','一员','both',[[177,171],[190,166],[197,168]]],
+ ['宿舍沙地','中控','both',[[218,147],[227,148],[235,141]]],
+ ['中控','牢区沙地','both',[[270,149],[282,150],[294,142]]],
+ ['牢区沙地','老大','both',[[315,144],[323,138]]],
  ['西大','离心机','西大'],['一员','核心','一员'],['二员','蓝室','二员'],
  ['东吊','黑室','东吊'],['罐装区','东吊','both'],['蓝斜','黑室','walk'],
  ['码头','离斜','walk']
@@ -1254,30 +1265,40 @@ function riskPaths(m,map,facilities){
  if(map.id!=='space-base')return regionalLinks[map.id]?regionalPaths(m,map,regionalLinks[map.id]):[]
  const gates=new Map(facilities.map(f=>[f.key,f]))
  const graph=new Map()
- function add(a,b,gate){
+ function add(a,b,gate,bends){
    if(!nodes.has(a)||!nodes.has(b)||gates.get(a)?.open===false||gates.get(b)?.open===false)return
    const open=gate==='walk'||gate==='both'?null:gates.get(gate)
    if(gate!=='walk'&&gate!=='both'&&(!open?.open||age(open)>=45||open.friendly))return
    if(!graph.has(a))graph.set(a,[])
-   graph.get(a).push({next:b,opened:open?Math.max(0,(open.capturedAt-m.t)/1000):0})
+   graph.get(a).push({next:b,bends,opened:open?Math.max(0,(open.capturedAt-m.t)/1000):0})
  }
- for(const [a,b,gate] of riskLinks){
-   add(a,b,gate)
-   if(gate==='both')add(b,a,gate)
+ for(const [a,b,gate,bends=[]] of riskLinks){
+   add(a,b,gate,bends)
+   if(gate==='both')add(b,a,gate,[...bends].reverse())
  }
  const paths=[]
  function walk(name,via,time,dist){
-   for(const {next,opened} of graph.get(name)||[]){
+   for(const {next,opened,bends} of graph.get(name)||[]){
      if(via.includes(next))continue
-     const a=nodes.get(name),b=nodes.get(next),d=Math.hypot(b[0]-a[0],b[1]-a[1])
-     if(dist+d>134)continue
-     const start=Math.max(time,opened),end=start+d/routeSpeed(m)
-     const chain=[...via,next]
-     paths.push({from:name,to:next,a,b,start,end,dist,first:chain[1]})
-     if(chain.length<4)walk(next,chain,end,dist+d)
+     const chain=[...via,next],sections=[]
+     let a=nodes.get(name),start=Math.max(time,opened),travel=dist
+     // Carry elapsed travel through each bend. Branches start at the same
+     // observation time regardless of where the friendly squad spawned.
+     for(const b of [...bends,nodes.get(next)]){
+       const d=Math.hypot(b[0]-a[0],b[1]-a[1])
+       if(!d)continue
+       const end=start+d/routeSpeed(m)
+       const sand=next.endsWith('沙地')?nodes.get(next):name.endsWith('沙地')?nodes.get(name):null
+       sections.push({from:name,to:next,a,b,start,end,dist:travel,first:chain[1],sand})
+       travel+=d;start=end;a=b
+     }
+     if(travel>134)continue
+     paths.push(...sections)
+     if(chain.length<4)walk(next,chain,start,travel)
    }
  }
  walk(m.name,[m.name],0,0)
+ paths.sort((p,q)=>p.start-q.start)
  const directed=m.toward&&['seen','danger'].includes(m.kind)?paths.find(p=>p.to===m.toward)?.first:null
  if(m.toward&&!directed)return []
  const influence=directed?Math.max(0,1-m.age/32):0
@@ -1302,7 +1323,7 @@ function shadeRisk(buf,signal,paths,project,period,unit){
  }
  // Keep the source independent of direction. With no supported route it does not grow.
  spot(signal.pos,kind==='shot'?17:kind==='steps'?12:14,1)
- for(const {a,b,start,end,dist,weight} of paths){
+ for(const {a,b,start,end,dist,weight,sand} of paths){
    if(t<=start)continue
    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
    const reach=Math.min(1,(t-start)/(end-start))
@@ -1311,7 +1332,10 @@ function shadeRisk(buf,signal,paths,project,period,unit){
      const u=reach*i/steps,at=start+u*(end-start)
      const head=Math.min(1,Math.max(0,(t-at)/3))
      const power=Math.min(1,1.75*weight)*(.64+.36*head)*Math.exp(-(dist+u*length)/195)
-     spot([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],3+head*(kind==='shot'?10:8),power)
+     const pos=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]
+     // Open ground broadens locally as the front arrives, never at t=0.
+     const spread=sand?Math.max(0,1-Math.hypot(pos[0]-sand[0],pos[1]-sand[1])/22):0
+     spot(pos,3+head*((kind==='shot'?10:8)+spread*8),power)
    }
  }
 }
@@ -1573,7 +1597,7 @@ drawRanges(g,c,r,pins,proj,scale,w,h)
  if(best){Object.assign(opt,best);style='detail'}
  }
  if(style==='simple'&&!available(WingmanC.draw(probe,opt,'simple')?.label))opt.remaining=undefined
- const sideLabel=style==="simple"&&s.risk&&m.id==="space-base"&&e.name==="中控"&&threats.includes(e.k)&&!e.uncertain?sideTime(g,opt,available):null; const info=WingmanC.draw(g,sideLabel?{...opt,remaining:undefined}:opt,style);if(sideLabel&&info)info.label=sideLabel; if(e.provisional&&e.sound){g.save();g.fillStyle='#14211f';g.beginPath();g.arc(relX,relY,10,0,Math.PI*2);g.fill();g.fillStyle='#ffd299';g.font='bold 17px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',relX,relY+1);g.restore()}
+ const sideLabel=style==="simple"&&s.risk&&m.id==="space-base"&&['中控','宿舍','宿舍沙地','牢区沙地'].includes(e.name)&&threats.includes(e.k)&&!e.uncertain?sideTime(g,opt,available):null; const info=WingmanC.draw(g,sideLabel?{...opt,remaining:undefined}:opt,style);if(sideLabel&&info)info.label=sideLabel; if(e.provisional&&e.sound){g.save();g.fillStyle='#14211f';g.beginPath();g.arc(relX,relY,10,0,Math.PI*2);g.fill();g.fillStyle='#ffd299';g.font='bold 17px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',relX,relY+1);g.restore()}
  g.restore()
  const l=info?.label
  if(l)taken.push([l.x*factor,l.y*factor,l.w*factor,l.h*factor])
@@ -2623,7 +2647,7 @@ function systemOption(action){
 function riskPrimer(guide){
  const art='<svg viewBox="0 0 116 82" aria-hidden="true" width="116" height="82"><defs><radialGradient id="heat'+Number(guide)+'"><stop stop-color="#ff663d" stop-opacity=".72"/><stop offset="1" stop-color="#ff573b" stop-opacity="0"/></radialGradient></defs><path fill="#112225" stroke="#2a4043" d="M4 6h36v23H4zM53 6h59v23H53zM4 44h36v32H4zM53 44h20v32H53zM86 44h26v32H86z"/><path stroke="#fb594c" opacity=".28" stroke-width="9" fill="none" d="M5 37H109M46 5V74M80 37V64"/><ellipse stroke="none" cx="46" cy="37" rx="56" ry="31" fill="url(#heat'+Number(guide)+')"/><path stroke="#ffad53" stroke-width="1.5" fill="#171312" d="M46 26l11 19H35Z"/><path stroke="#ffbc70" stroke-width="2" d="M46 32v6m0 2v2"/></svg>'
  const body='<div class="riskIntro">'+art+'<div><b>危险区域</b><p>红色沿通路逐渐扩展，琥珀色虚线提示可能的枪线。</p></div></div>'+
- '<p class="riskDetail">红色按报点时间推测活动范围，随报点显示时间淡出。没有通路资料时只提示附近。航天中控可能架住桥面和两侧沙地边缘，视野取决于楼层与遮挡。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
+ '<p class="riskDetail">红色从敌情位置沿多条通路逐步扩展，随报点淡出。我方位置和出生点不影响扩展方向。没有通路资料时只提示附近。航天中控可能架住桥面和两侧沙地边缘，视野取决于楼层与遮挡。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
  return guide?body:'<details class="riskLearn"><summary>'+icon('alert',17)+'危险区域 · 红色范围怎么看？</summary>'+body+'</details>'
 }
 function refreshStart(){

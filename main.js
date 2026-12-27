@@ -1402,8 +1402,8 @@ function riskPaths(m,map,facilities=[]){
  const canonical=n=>roads?.aliases?.[n]||n
  const source=free?.name||canonical(m.name),dest=canonical(m.toward)
  if(dest===source)return []
- const speed=space?routeSpeed(m):3.5,reach=space?134:172
- const queue=[{name:source,t:0,d:0,depth:0}],done=new Map(),paths=[]
+ const pace=travelProfile(map.id,m),reach=space?134:172
+ const queue=[{name:source,t:pace.hold,d:0,depth:0}],done=new Map(),paths=[]
  // Emit every reachable street, even when two streets rejoin. Only the
  // earliest arrival at a junction may start the next wave of branches.
  while(queue.length){
@@ -1426,14 +1426,23 @@ function riskPaths(m,map,facilities=[]){
      const first=item.first||to
      const sand=to.endsWith('沙地')?nodes.get(to):from.endsWith('沙地')?nodes.get(from):null
      let a=item.depth?nodes.get(from):m.pos,d=item.d
-     let t=door?Math.max(item.t,((door.capturedAt??door.t??m.t)-m.t)/1000||0):item.t
+     const ready=item.t+(item.depth?4:0)
+     let t=door?Math.max(ready,((door.capturedAt??door.t??m.t)-m.t)/1000||0):ready
      for(const b of [...bends,nodes.get(to)]){
        const len=Math.hypot(b[0]-a[0],b[1]-a[1])
        if(!len)continue
-       const step=Math.min(len,limit-d),end=t+step/speed
-       const tip=step===len?b:a.map((v,i)=>v+(b[i]-v)*step/len)
-       paths.push({from,to,a,b:tip,first,start:t,end,dist:d,sand,crossing})
-       d+=len;t=end;a=b
+       // Split the road at speed changes so one long segment cannot
+       // consume a fresh sprint budget at each bend or junction.
+       const initial=a,begin=d,finish=Math.min(limit,d+len)
+       while(d<finish){
+         const leg=pace.legs.find(q=>q.until>d)
+         const stop=Math.min(finish,leg.until)
+         const u=(stop-begin)/len
+         const tip=stop===begin+len?b:initial.map((v,i)=>v+(b[i]-v)*u)
+         const end=t+(stop-d)*pace.meters/leg.speed
+         paths.push({from,to,a,b:tip,first,start:t,end,dist:d,sand,crossing,depth:item.depth,meters:pace.meters})
+         a=tip;t=end;d=stop
+       }
        if(d>=limit)break
      }
      if(d<=limit&&a===nodes.get(to))queue.push({name:to,t,d,depth:item.depth+1,first})
@@ -1471,7 +1480,7 @@ function shadeRisk(buf,signal,paths,project,period,unit,minRadius=0){
  // A free pin has no road. Keep a visible rim outside the icon even on small screens.
  const radius=kind==='shot'?17:kind==='steps'?12:14
  spot(signal.pos,Math.max(radius,minRadius),1)
- for(const {a,b,start,end,dist,weight,sand,crossing} of paths){
+ for(const {a,b,start,end,dist,weight,sand,crossing,depth,meters} of paths){
    if(t<=start)continue
    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
    const reach=Math.min(1,(t-start)/(end-start))
@@ -1479,7 +1488,7 @@ function shadeRisk(buf,signal,paths,project,period,unit,minRadius=0){
    for(let i=0;i<=steps;i++){
      const u=reach*i/steps,at=start+u*(end-start)
      const head=Math.min(1,Math.max(0,(t-at)/3))
-     const power=Math.min(1,1.75*weight)*(.64+.36*head)*Math.exp(-(dist+u*length)/195)
+     const power=Math.min(1,1.75*weight)*(.64+.36*head)*Math.exp(-(dist+u*length)*meters/370)*Math.pow(.71,depth)
      const pos=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]
      // Open ground broadens locally as the front arrives, never at t=0.
      const spread=sand?Math.max(0,1-Math.hypot(pos[0]-sand[0],pos[1]-sand[1])/22):0
@@ -1487,11 +1496,25 @@ function shadeRisk(buf,signal,paths,project,period,unit,minRadius=0){
    }
  }
 }
-// Official atlas transform, assuming centimetres. A scale estimate, not measured travel time.
-// DFTTK Operations M4A1 (18010000001) walking / sprint, no weapon inference.
-const spaceMeters=65442.871094/256/100
-function routeSpeed(m){
- return (m.sprint?5.9:3.42)/spaceMeters
+// Half-extent (game units) / 256. Assume centimetres as in space-data.js.
+// Map tool map_htjd, map_article, map_cgxg and map_bks. The Valley 2.0
+// crop and community maps are estimates, not measured runs.
+const atlasHalf={ 'space-base':65442.871094, 'zero-dam':81086.304688, 'longbow-valley':112800, brakkesh:60000 }
+function travelProfile(id,m){
+ const meters=(atlasHalf[id]||atlasHalf['space-base'])/25600
+ // Reference movement speeds from the Operations M4A1. No weapon, stance
+ // or endurance is observed. Burst duration and pauses are model choices.
+ const legs=[]
+ let distance=0
+ function add(seconds,speed){
+   distance+=seconds*speed
+   legs.push({until:distance/meters,speed})
+ }
+ if(m.sprint)add(7,5.9)
+ if(m.sprint||m.toward||m.kind==='steps')add(m.sprint?7:6,3.42)
+ add(Infinity,1.31)
+ const hold=m.sprint||m.toward?0:m.stage==='交战'?8:m.kind==='shot'?5:0
+ return {meters,legs,hold}
 }
 function lifetime(t,period){
  const u=Math.max(0,Math.min(1,t/period))
@@ -2788,7 +2811,7 @@ function systemOption(action){
 function riskPrimer(guide){
  const art='<svg viewBox="0 0 116 82" aria-hidden="true" width="116" height="82"><defs><radialGradient id="heat'+Number(guide)+'"><stop stop-color="#ff663d" stop-opacity=".72"/><stop offset="1" stop-color="#ff573b" stop-opacity="0"/></radialGradient></defs><path fill="#112225" stroke="#2a4043" d="M4 6h36v23H4zM53 6h59v23H53zM4 44h36v32H4zM53 44h20v32H53zM86 44h26v32H86z"/><path stroke="#fb594c" opacity=".28" stroke-width="9" fill="none" d="M5 37H109M46 5V74M80 37V64"/><ellipse stroke="none" cx="46" cy="37" rx="56" ry="31" fill="url(#heat'+Number(guide)+')"/><path stroke="#ffad53" stroke-width="1.5" fill="#171312" d="M46 26l11 19H35Z"/><path stroke="#ffbc70" stroke-width="2" d="M46 32v6m0 2v2"/></svg>'
  const body='<div class="riskIntro">'+art+'<div><b>危险区域</b><p>红色表示敌人可能到达的范围。</p></div></div>'+
- '<p class="riskDetail">红色从敌情位置沿多条通路逐步扩展，随报点淡出。我方位置和出生点不影响扩展方向。点图和语音使用相同通路。连接 AI 后，较亮的分支可能是敌人去向，点报点查看推测。无法匹配通路时只提示附近。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
+ '<p class="riskDetail">红色沿通路逐渐扩展。按谨慎移动估算，冲刺只短时加速，岔路越远颜色越淡。显示时间只控制保留多久。我方位置和出生点不影响扩展方向。点图和语音使用相同通路。连接 AI 后，较亮的分支可能是敌人去向，点报点查看推测。无法匹配通路时只提示附近。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
  return guide?body:'<details class="riskLearn"><summary>'+icon('alert',17)+'危险区域 · 红色范围怎么看？</summary>'+body+'</details>'
 }
 function refreshStart(){

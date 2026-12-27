@@ -540,24 +540,26 @@ button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
 .quickBar #deskSend:enabled::before{display:block;opacity:1;transform:none}
 .quickBar #deskSend:disabled{color:var(--dim);opacity:.6}
 .quickBar kbd{border:none;border-radius:0}
-#sheet input:not([type=checkbox]):not([type=radio]),#sheet textarea,#sheet select{
- background:#0f1b1d;color:#def6f2;border:1px solid #395052;border-radius:8px;font:inherit;font-size:16px;padding:12px;box-shadow:none
-}
 .panel.livePanel{background:#050a0b}
+.panel.livePanel>.bar>b.mint{color:#fff;gap:.39em}
+.panel.livePanel>.bar>b.mint>svg{color:var(--mint);width:1.22em;height:1.22em;stroke-width:2.1;display:block}
 #sheet .sheetHead h3:focus,#sheet .sheetHead button:focus{outline:none}
 #sheet .sheetHead .dismiss{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-right:-10px;color:#d6e6e5;background:none}
 #sheet .sheetHead .dismiss svg{width:20px;height:20px}
 #sheet .sheetHead button:focus-visible{box-shadow:inset 0 -2px var(--mint)}
 #sheet .dbField{gap:6px;grid-template-columns:minmax(0,1fr)}
 #sheet .dbField input{margin:0;scroll-margin-block:62px 12px}
-#sheet #reportText,#deskLine{
- -webkit-appearance:none;appearance:none;background:transparent;color:#def6f2;caret-color:var(--mint);
+#sheet :is(input:not([type=checkbox],[type=radio]),textarea,select),#deskLine{
+ background:transparent;color:#def6f2;caret-color:var(--mint);
  border:0;border-radius:0;outline:none;box-shadow:inset 0 -1px #395052;
  padding:12px 2px;min-height:45px;font:inherit;font-size:16px;line-height:20px;transition:box-shadow .15s
 }
+#sheet :is(input:not([type=checkbox],[type=radio]),textarea),#deskLine{-webkit-appearance:none;appearance:none}
+#sheet select option{color:#def6f2;background:var(--bg)}
 #deskLine{padding-right:32px}
-#sheet #reportText:focus,#sheet #reportText:not(:placeholder-shown),#deskLine:focus,#deskLine:not(:placeholder-shown){
+#sheet :is(input:not([type=checkbox],[type=radio]),textarea,select):focus,
+#sheet :is(input,textarea)[placeholder]:not(:placeholder-shown),
+#deskLine:focus,#deskLine:not(:placeholder-shown){
  outline:none;box-shadow:inset 0 -2px var(--mint)
 }
-#sheet input:focus,#sheet textarea:focus,#sheet select:focus{outline:1px solid #5ddcc2}
 @media(max-height:370px){.livePanel.tinyPlan #guide h2{-webkit-line-clamp:1}.livePanel.tinyPlan .stats{padding-block:3px}}

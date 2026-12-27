@@ -11,8 +11,8 @@ const sw=(a,t,on)=>btn(a,t+'<i class="switch '+(on?'y':'')+'"></i>','row','role=
 const head=(t,back='home',r='<small>本机</small>')=>'<header>'+btn(back,icon('back',16)+'返回')+'<b>'+t+'</b>'+r+'</header>'
 const page=(t,body,back='home',foot='',step=0)=>{app.innerHTML=head(t,back,step?'<small>'+step+' / 4</small>':undefined)+(step?'<div class="line"><i style="width:'+25*step+'%"></i></div>':'')+'<div class="scroll"><div class="body">'+body+'</div></div>'+(foot?'<footer>'+foot+'</footer>':'')}
 function popup(t,html,back='close'){
- releaseAudio();sheet.innerHTML='<div class="bar"><h3>'+t+'</h3>'+btn(back,back==='close'?'完成':'返回')+'</div>'+html+'<div id="hint" role="status"></div>'
- if(!sheet.open)sheet.showModal();sheet.scrollTop=0
+ releaseAudio();sheet.innerHTML=sheetHeader(t,back)+html+'<div id="hint" role="status"></div>'
+ sheet.setAttribute('aria-labelledby','sheetTitle');if(!sheet.open)sheet.showModal();$('sheetTitle').focus({preventScroll:true});sheet.scrollTop=0
 }
 let toastTimer
 function note(t){if(!sheet.open&&$('roundCaption'))return showCaption(t,/失败|拒绝|未能|权限|请勿|断开/.test(t)?'bad':'good');if(sheet.open){$('hint').innerHTML='<p class="warn">'+esc(t)+'</p>';$('hint').scrollIntoView({block:'nearest'});return}
@@ -128,6 +128,12 @@ actions.risk=()=>{
  button.setAttribute('aria-checked',String(s.risk))
  button.querySelector('.switch').classList.toggle('y',s.risk)
  save();redraw()
+}
+function sheetHeader(title,action){
+ const control=action==='close'
+  ?btn(action,'<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg>','dismiss','aria-label="关闭"')
+  :btn(action,icon('back',16)+'返回','sheetBack')
+ return '<div class="bar sheetHead"><h3 id="sheetTitle" tabindex="-1" autofocus>'+title+'</h3>'+control+'</div>'
 }
 function redraw(){
  if(screenName==='controls')controls()
@@ -1835,7 +1841,7 @@ function doubaoDialog(guide=false){
  const custom=voiceMode==='custom'
  const fields=custom?compatibleForm('asr'):
    '<p>开通火山引擎的「录音文件识别极速版」，在旧版控制台复制 APP ID 和 Access Token。此处不支持新版单个 API Key。</p>'+
-   '<a class="docLink" href="https://docs.volcengine.com/docs/doubao-voice/recording-file-recognition-lite-http?lang=zh" target="_blank" rel="noreferrer noopener">查看接入说明 ↗</a>'+
+   '<a class="docLink" href="https://docs.volcengine.com/docs/doubao-voice/recording-file-recognition-lite-http?lang=zh" target="_blank" rel="noreferrer noopener">查看接入说明</a>'+
    apiInput('dbApp','APP ID','语音应用 ID')+
    apiInput('dbTokenKey','Access Token','语音应用访问令牌').replace('dbTokenKey','dbToken')
  popup('其他语音识别 API',
@@ -1958,7 +1964,7 @@ function modelFields(){
  const custom=modelMode==='custom'
  return providerTabs('provider','DeepSeek Flash<small>推荐</small>','自选模型<small>兼容 API</small>',custom)+
  (custom?compatibleForm('ai'):
- '<p>在 <a class="docLink" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek 开放平台 ↗</a> 创建专用密钥，复制到下方。连接后自动配置同服务的短句识别。</p>'+
+ '<p>在 <a class="docLink" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek 开放平台</a> 创建专用密钥，粘贴到下方。连接后自动配置同服务的短句识别。</p>'+
  apiInput('aiKey','API Key','粘贴自己的 API Key'))+
  '<p class="fine">仅本页使用，刷新后清除。连接后向所选服务发送本局报点、地图和策略，按账户计费。</p>'
 }
@@ -2524,8 +2530,6 @@ function askRound(action){
  popup(restart?'重开一局？':'结束当前对局？',
   '<div class="roundAsk"><b>'+esc(maps[r.i].name)+' · '+esc(r.mode)+'</b><small>我方 '+r.members+' 人　·　'+esc(goals[r.goal])+'</small></div><p>'+detail+'</p><div class="roundChoices">'+
    btn('close','取消','fill')+btn(restart?'restartNow':'finishGame',restart?'确认重开':'确认结束',restart?'primary':'primary red')+'</div>')
- const bar=sheet.querySelector('.bar button')
- if(!compactOnly)bar.textContent='返回'
 }
 const finishCurrent=actions.finishGame
 actions.end=()=>askRound('end')

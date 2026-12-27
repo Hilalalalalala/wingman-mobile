@@ -320,6 +320,22 @@ button.voiceShortcut:is([data-phase="wait"],[data-phase="failed"],[data-phase="p
 }
 
 
+.riskLearn{font-size:14px;color:#b5cacc;border-bottom:1px solid #213336}
+.riskLearn summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:46px;list-style:none}
+.riskLearn summary::-webkit-details-marker{display:none}
+.riskLearn summary svg{color:#ffb463}
+.riskLearn summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 5px 4px auto}
+.riskLearn[open] summary:after{transform:rotate(225deg);margin-top:6px}
+.riskIntro{display:flex;align-items:center;gap:12px;margin:12px 0 8px;padding:10px;background:#101b1e;border-radius:10px}
+.riskIntro svg{flex:none;width:33%;height:auto}
+.riskIntro b{color:#ffb463;font-size:16px}
+.riskIntro div p,.walk .riskIntro div p,.walk .riskDetail,.riskLearn .riskDetail{font-size:14px;line-height:1.55;margin:4px 0;color:#c1d2d4}
+.riskLearn .riskDetail{margin:8px 0 16px}
+button.altSpeech{color:#b0c5c8;font-size:14px;min-height:44px}
+button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
+.docLink{font-size:14px;text-underline-offset:4px}
+.dbField{display:grid;gap:6px;font-size:14px;margin-top:15px;color:#cededf}
+.dbField input{margin:0;font-size:16px;min-width:0}
 .opening{margin:auto;width:min(85%,380px);text-align:center}
 .opening img{width:min(52vw,210px);height:min(32vh,210px);object-fit:cover;border-radius:10px;mask-image:linear-gradient(#000 55%,transparent)}
 .mapStatus{position:absolute;z-index:2;bottom:65px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;color:#cbdbde;background:#051114e8;border-radius:9px;padding:6px 12px;pointer-events:none}

@@ -1064,7 +1064,19 @@ const mapSpeech=(()=>{
    if(parsed.filter(x=>x.kind==='team'||x.provisional).length>1)return;
    return parsed;
  }
- return {decode,hints,candidates};
+ // Broader acoustic matches are for contextual questions only.
+ function weakReading(raw,map){
+   const p=py(raw),matches=index(map).keys.get(sig(p))||[],names=new Set();
+   if(matches.some(a=>a.p.every((x,i)=>x===p[i])))return;
+   for(const a of matches){
+     const diff=a.p.map((x,i)=>x===p[i]?-1:i).filter(i=>i>=0);
+     if(diff.length!==1||/出生|丢包|飞升|撤离|拉闸撤/.test(a.name))continue;
+     const i=diff[0];
+     if(/^[nl]/.test(p[i])&&/^[nl]/.test(a.p[i])&&p[i].slice(1)===a.p[i].slice(1))names.add(a.name);
+   }
+   if(names.size===1)return [...names][0];
+ }
+ return {decode,hints,candidates,weakReading};
 })();
 if(typeof module!=='undefined')module.exports=mapSpeech;
 

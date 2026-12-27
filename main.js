@@ -188,7 +188,7 @@ function toggleRisk(){
  button.setAttribute('aria-pressed',String(s.risk))
  save()
  paint()
- showCaption(s.risk?(maps[s.match.i].id==='space-base'?'红色 · 可能移动　琥珀虚线 · 可能枪线':'危险区域已显示'):'危险区域已隐藏','risk',2400)
+ showCaption(s.risk?'危险区域已显示':'危险区域已隐藏','risk',2400)
 }
 
 
@@ -1413,7 +1413,7 @@ function shadeRisk(buf,signal,paths,project,period,unit){
  }
 }
 // Official atlas transform, assuming centimetres. A scale estimate, not measured travel time.
-// DFTTK Operations M4A1 (18010000001) walking / sprint and damage bands, no weapon inference.
+// DFTTK Operations M4A1 (18010000001) walking / sprint, no weapon inference.
 const spaceMeters=65442.871094/256/100
 function routeSpeed(m){
  return (m.sprint?5.9:3.42)/spaceMeters
@@ -1422,40 +1422,6 @@ function lifetime(t,period){
  const u=Math.max(0,Math.min(1,t/period))
  const end=Math.min(1,(1-u)/.2)
  return (1-.16*u)*end*end*(3-2*end)
-}
-// Only reviewed sight sectors. Trim from the facade to the first exposed segment;
-// the two flanks are lower-confidence suggestions, not verified sight lines.
-function sightSectors(m,map){
- if(map.id!=='space-base'||m.name!=='中控'||m.uncertain||m.floor!=null&&Number(m.floor)!==2||!['steps','shot','seen','danger'].includes(m.kind))return []
- const center=map.places.find(p=>p[0]==='中控')
- if(!center||pinKey(m.pos)!==pinKey(center.slice(1,3)))return []
- return [['中控桥',.36,1.39,5,1],['宿舍沙地',.48,.88,7,.75],['牢区沙地',.46,.85,7,.75]].flatMap(([name,start,end,width,confidence])=>{
-   const p=map.places.find(q=>q[0]===name)
-   if(!p)return []
-   const at=u=>[center[1]+(p[1]-center[1])*u,center[2]+(p[2]-center[2])*u]
-   return [{name,a:at(start),b:at(end),width,confidence}]
- })
-}
-function exposure(g,segments,m,proj,scale,period){
- const strength=lifetime(m.age,period)*signalWeight[m.kind]
- for(const {a,b,width,confidence} of segments){
-   const [x,y]=proj(a),[u,v]=proj(b),len=Math.hypot(u-x,v-y)
-   if(len<=0)continue
-   const meters=spaceMeters*len/scale
-   g.save();g.translate(x,y);g.rotate(Math.atan2(v-y,u-x))
-   g.globalAlpha=strength*confidence
-   const grad=g.createLinearGradient(0,0,len,0)
-   const band=d=>d<=40?1:d<=70?.85:.7
-   grad.addColorStop(0,'#ffb33922')
-   for(const d of [8,40,45,70,75,100].filter(d=>d<meters*.9)){
-     grad.addColorStop(d/meters,'rgba(255,179,57,'+.48*band(d)+')')
-   }
-   grad.addColorStop(1,'#ffb33912')
-   const base=3.2*scale,tip=width*scale
-   g.beginPath();g.moveTo(0,-base);g.lineTo(len,-tip);g.lineTo(len,tip);g.lineTo(0,base);g.closePath()
-   g.fillStyle=grad;g.fill();g.strokeStyle='#ffc45dcc';g.lineWidth=1;g.setLineDash([3,3]);g.stroke()
-   g.restore()
- }
 }
 
 function drawRanges(g,c,r,pins,proj,scale,w,h){
@@ -1466,13 +1432,11 @@ function drawRanges(g,c,r,pins,proj,scale,w,h){
  if(door&&!signals.some(x=>pinKey(x.pos)===pinKey(door.pin)))signals.push({pos:door.pin,age:age(door),kind:'opening'})
  c.dataset.riskCount=s.risk?signals.length:0
  const map=projectRound(r).map
- const sectors=s.risk?signals.map(m=>sightSectors(m,map)):[]
- c.dataset.exposure=JSON.stringify(sectors.flat().map(p=>p.name))
  const paths=s.risk?signals.map(m=>riskPaths(m,map,facilities)):[]
  const covered=[...new Set(paths.flatMap((list,i)=>list.filter(p=>signals[i].age>p.start).map(p=>p.from+'→'+p.to)))]
  c.dataset.riskPaths=JSON.stringify(covered)
  const control=app.querySelector('[data-a="riskQuick"]')
- if(control)control.title=s.risk?(covered.length?'红色沿通路逐渐扩展 · 琥珀虚线为可能枪线，非实时敌人位置':'无可用通路时仅提示报点附近'):'显示危险区域'
+ if(control)control.title=s.risk?(covered.length?'红色沿通路扩展，表示敌人可能到达的范围':'无可用通路时仅提示报点附近'):'显示危险区域'
  if(s.risk&&signals.length){
    const side=Math.max(w,h),v={span:side/scale},period=periods[s.ttl],project=p=>proj(p).map(x=>x*N/side)
    const key=JSON.stringify([r.id,period,v.span,w,h,paths,signals.map(m=>[m.kind,proj(m.pos),m.age])])
@@ -1482,7 +1446,6 @@ function drawRanges(g,c,r,pins,proj,scale,w,h){
      riskCtx.putImageData(pixels,0,0);riskKey=key
    }
    g.drawImage(riskTile,0,0,side,side)
-   sectors.forEach((list,i)=>exposure(g,list,signals[i],proj,scale,period))
  }
  if(move?.stage==='计划'){
    const p=projectRound(r).map.places.find(v=>v[0]===move.to)
@@ -1533,16 +1496,23 @@ function drawBirth(g,c,r,proj,w,h){
  g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('出生',tx+7,ty);g.restore()
  hit.push({x:tx,y:ty,a:'entry:'+b.i})
 }
-// Keep the time off the bridge when the control building is in view.
-function sideTime(g,opt,available){
+// Center the time on its own marker, with a second position for crowded areas.
+// Measure in marker coordinates, without assuming a 480 px wide canvas.
+function simpleAge(g,opt,available,viewport){
+ if(!Number.isFinite(opt.remaining)||opt.remaining<=0)return null
  const label=reportAgeText(opt.age)
- g.save();g.font='600 14px sans-serif';g.textAlign='center';g.textBaseline='middle'
- const width=Math.ceil(g.measureText(label).width)+8
- const box=[[-1,-23],[1,-23],[-1,21],[1,21]].map(([dir,dy])=>({x:opt.x+dir*(width/2+20)-width/2,y:opt.y+dy-9,w:width,h:18})).find(available)
+ g.save();g.font='600 14px "Microsoft YaHei UI","PingFang SC",sans-serif'
+ g.textAlign='center';g.textBaseline='middle'
+ const w=Math.ceil(g.measureText(label).width)+8
+ const x=Math.max(5,Math.min(viewport-w-5,opt.x-w/2))
+ const box=[21,-40].map(dy=>({x,y:opt.y+dy,w,h:18})).find(available)
  if(box){
-   g.shadowColor='#030709';g.shadowBlur=5;g.lineJoin='round';g.strokeStyle='#030709';g.lineWidth=3
-   g.strokeText(label,box.x+width/2,box.y+9)
-   g.fillStyle='#ffc372';g.fillText(label,box.x+width/2,box.y+9)
+   g.translate(x+w/2,box.y+9)
+   g.save();g.scale(w/40,.46)
+   const shade=g.createRadialGradient(0,0,8,0,0,29)
+   shade.addColorStop(0,'#03070aec');shade.addColorStop(1,'#03070a00')
+   g.fillStyle=shade;g.fillRect(-30,-30,60,60);g.restore()
+   g.fillStyle=opt.color||WingmanC.color(opt.kind);g.fillText(label,0,1)
  }
  g.restore()
  return box
@@ -1668,8 +1638,8 @@ drawRanges(g,c,r,pins,proj,scale,w,h)
  const best=variants.find(o=>available(WingmanC.draw(probe,o,'detail')?.label))
  if(best){Object.assign(opt,best);style='detail'}
  }
- if(style==='simple'&&!available(WingmanC.draw(probe,opt,'simple')?.label))opt.remaining=undefined
- const sideLabel=style==="simple"&&s.risk&&m.id==="space-base"&&['中控','宿舍','宿舍沙地','牢区沙地'].includes(e.name)&&threats.includes(e.k)&&!e.uncertain?sideTime(g,opt,available):null; const info=WingmanC.draw(g,sideLabel?{...opt,remaining:undefined}:opt,style);if(sideLabel&&info)info.label=sideLabel; if(e.provisional&&e.sound){g.save();g.fillStyle='#14211f';g.beginPath();g.arc(relX,relY,10,0,Math.PI*2);g.fill();g.fillStyle='#ffd299';g.font='bold 17px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',relX,relY+1);g.restore()}
+ const brief=style==='simple'&&Number.isFinite(opt.remaining)&&opt.remaining>0
+ const info=WingmanC.draw(g,brief?{...opt,remaining:undefined}:opt,style);if(brief&&info)info.label=simpleAge(g,opt,available,w/factor); if(e.provisional&&e.sound){g.save();g.fillStyle='#14211f';g.beginPath();g.arc(relX,relY,10,0,Math.PI*2);g.fill();g.fillStyle='#ffd299';g.font='bold 17px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',relX,relY+1);g.restore()}
  g.restore()
  const l=info?.label
  if(l)taken.push([l.x*factor,l.y*factor,l.w*factor,l.h*factor])
@@ -2718,8 +2688,8 @@ function systemOption(action){
 }
 function riskPrimer(guide){
  const art='<svg viewBox="0 0 116 82" aria-hidden="true" width="116" height="82"><defs><radialGradient id="heat'+Number(guide)+'"><stop stop-color="#ff663d" stop-opacity=".72"/><stop offset="1" stop-color="#ff573b" stop-opacity="0"/></radialGradient></defs><path fill="#112225" stroke="#2a4043" d="M4 6h36v23H4zM53 6h59v23H53zM4 44h36v32H4zM53 44h20v32H53zM86 44h26v32H86z"/><path stroke="#fb594c" opacity=".28" stroke-width="9" fill="none" d="M5 37H109M46 5V74M80 37V64"/><ellipse stroke="none" cx="46" cy="37" rx="56" ry="31" fill="url(#heat'+Number(guide)+')"/><path stroke="#ffad53" stroke-width="1.5" fill="#171312" d="M46 26l11 19H35Z"/><path stroke="#ffbc70" stroke-width="2" d="M46 32v6m0 2v2"/></svg>'
- const body='<div class="riskIntro">'+art+'<div><b>危险区域</b><p>红色沿通路逐渐扩展，琥珀色虚线提示可能的枪线。</p></div></div>'+
- '<p class="riskDetail">红色从敌情位置沿多条通路逐步扩展，随报点淡出。我方位置和出生点不影响扩展方向。没有通路资料时只提示附近。航天中控可能架住桥面和两侧沙地边缘，视野取决于楼层与遮挡。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
+ const body='<div class="riskIntro">'+art+'<div><b>危险区域</b><p>红色表示敌人可能到达的范围。</p></div></div>'+
+ '<p class="riskDetail">红色从敌情位置沿多条通路逐步扩展，随报点淡出。我方位置和出生点不影响扩展方向。没有通路资料时只提示附近。颜色不代表敌人实时位置，点「危险区域」可切换。</p>'
  return guide?body:'<details class="riskLearn"><summary>'+icon('alert',17)+'危险区域 · 红色范围怎么看？</summary>'+body+'</details>'
 }
 function refreshStart(){

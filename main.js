@@ -15,10 +15,10 @@ function popup(t,html,back='close'){
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0
 }
 let toastTimer
-function note(t){if(sheet.open){$('hint').innerHTML='<p class="warn">'+esc(t)+'</p>';$('hint').scrollIntoView({block:'nearest'});return}
+function note(t){if(!sheet.open&&$('roundCaption'))return showCaption(t,/失败|拒绝|未能|权限|请勿|断开/.test(t)?'bad':'good');if(sheet.open){$('hint').innerHTML='<p class="warn">'+esc(t)+'</p>';$('hint').scrollIntoView({block:'nearest'});return}
  $('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2600)}
 const storeKey='wingman.mobile.live.1',goals=['均衡','击杀','搜刮','撤离'],caps=[4,8]
-let s={recent:0,done:false,mic:2,style:0,limit:1,ttl:2,risk:true,goal:0,byMap:false,per:[2,0,0,0,0,0],match:null,archive:[]}
+let s={recent:0,done:false,roundGuideSeen:false,mic:2,style:0,limit:1,ttl:2,risk:true,goal:0,byMap:false,per:[2,0,0,0,0,0],match:null,archive:[]}
 try{Object.assign(s,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
 function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(s))}
@@ -182,28 +182,7 @@ function toggleRisk(){
  button.setAttribute('aria-pressed',String(s.risk))
  save()
  paint()
- clearTimeout(riskTimer)
- $('riskHint')?.remove()
- const hint=document.createElement('div')
- hint.id='riskHint'
- hint.setAttribute('role','status')
- hint.className=s.risk?'shown':'hiddenRisk'
- hint.innerHTML=icon(s.risk?'visible':'hidden',16)+(s.risk?'已显示':'已隐藏')
- hint.setAttribute('aria-label','危险区域'+hint.textContent)
- button.parentElement.append(hint)
- const summary=button.parentElement.parentElement.querySelector('.offReports')
- if(summary)hint.style.bottom='calc(100% + '+(button.parentElement.offsetTop-summary.offsetTop+5)+'px)'
- const left=Math.max(8,button.offsetLeft+(button.offsetWidth-hint.offsetWidth)/2)
- hint.style.left=left+'px'
- // Use the same projected positions as hit testing. Move off any nearby marker.
- const y=button.parentElement.offsetTop+hint.offsetTop
- const overlap=(x,top)=>hit.some(h=>h.x>x-19&&h.x<x+hint.offsetWidth+19&&h.y>top-19&&h.y<top+hint.offsetHeight+19)
- if(overlap(left,y)){
-   const alternate=[[8,y],[left,y-38],[8,y-38],[left+hint.offsetWidth+8,y]]
-     .find(([x,t])=>t>44&&x+hint.offsetWidth<button.parentElement.clientWidth-6&&!overlap(x,t))
-   if(alternate)hint.style.transform='translate('+(alternate[0]-left)+'px,'+(alternate[1]-y)+'px)'
- }
- riskTimer=setTimeout(()=>hint.remove(),1550)
+ showCaption(s.risk?'危险区域已显示':'危险区域已隐藏','risk',1550)
 }
 
 
@@ -905,19 +884,19 @@ function localAdvice(r){
   count+'，'+(cover?'留一人看退路。':'避免连续接战。')+a.next:a.next
  return [a.now,next,a.fallback]
 }
-function startRound(){
+function startRound(intent){
  if(s.match)archiveRound()
  s.recent=mapId;s.done=true
  s.match={i:mapId,mode,members,goal,id:crypto.randomUUID(),created:Date.now(),events:[]}
  zoom=false;focusPos=null;historyOpen=true
- cancelAnalysis();save();go('continue')
- if(preflight())startListening()
+ cancelAnalysis();save();go('continue');explainRound()
+ if(intent==='on'||(intent===undefined&&preflight()))startListening()
 }
 function textOf(e){return (e.speech?'语音 · ':'')+e.text+(e.feedback?'　'+e.feedback:'')}
 function undoAt(i){
  const r=s.match,e=r.events[i]
  if(!e||e.undo)return
- e.undo=true;runs.delete(r);projectRound(r);save();liveView(true);queueAnalysis();note('已撤回，本局统计已更新')
+ e.undo=true;runs.delete(r);projectRound(r);save();liveView(true);queueAnalysis();showCaption('已撤回，本局统计已更新')
 }
 function parseReport(t){
  if(t==='撤回')return go('undo')
@@ -930,8 +909,8 @@ function logEvent(manual,text=manualText(manual)){
  const question=!manual&&hasAI()&&/[?？]|下一步怎么|怎么走|往哪走|接下来怎么|该去哪/.test(text)
  const e={...manual,manual,text,question,t:Math.max(Date.now(),(r.events.at(-1)?.t||r.created)+1)}
  r.events.push(e)
- try{projectRound(r)}catch(err){r.events.pop();runs.delete(r);note('未能处理，请分句重试');throw err}
- save();liveView(false);queueAnalysis();if(e.feedback)note(e.feedback)
+ try{projectRound(r)}catch(err){r.events.pop();runs.delete(r);showCaption('未能处理，请分句重试','bad');throw err}
+ save();liveView(false);queueAnalysis();reportCaption(e)
 }
 
 function entries(r,readonly=false){return r.events.map((e,i)=>btn(readonly?'noop':'entry:'+i,'<time>'+stamp(e.t)+'</time><i></i><span>'+esc(textOf(e))+(e.undo?' · 已撤回':'')+'</span>'+(readonly?'':icon('forward',14)),'entry '+(e.undo?'dim':e.k==='team'?'mint':threats.includes(e.k)?'warn':''),readonly?'disabled':'')).reverse().join('')||'<p>本局暂无报点</p>'}
@@ -939,14 +918,14 @@ function liveView(keep=false){
  const restoreLine=document.activeElement===line&&draftFor===s.match
  const r=s.match,m=maps[r.i],y=keep?$('feed')?.scrollTop||0:0
  const side=last(r,['brick','clear']),a=adviceFor(r)
- app.innerHTML='<section class="split"><div class="chart"><canvas id="chart" aria-label="对局地图"></canvas><div class="hud"><b>'+m.name+'</b><small>'+r.mode+'</small><time id="timer"></time>'+btn('controls',icon('balanced',23),'','aria-label="对局控制"')+'</div><div class="tools">'+btn('riskQuick',icon('alert',19)+'危险区域',s.risk?'risk':'','aria-pressed="'+s.risk+'"')+btn('report',icon('pin',19)+'报点','mint')+btn('zoom',icon(zoom?'shrink':'expand',19)+(zoom?'全图':'放大'))+'</div></div>'+
+ app.innerHTML='<section class="split"><div class="chart"><canvas id="chart" aria-label="对局地图"></canvas><div class="hud"><b>'+m.name+'</b><small>'+r.mode+'</small><time id="timer"></time>'+roundKeys()+'</div><div class="tools roundTools"><div class="roundCaption" role="status" aria-live="polite" id="roundCaption"></div>'+btn('riskQuick',icon('alert',19)+'危险区域',s.risk?'risk':'','aria-pressed="'+s.risk+'"')+btn('report',icon('pin',19)+'报点','mint')+btn('zoom',icon(zoom?'shrink':'expand',19)+(zoom?'全图':'放大'))+'</div></div>'+
  '<section class="col panel"><div class="bar"><b class="mint">'+icon('book',17)+'战术助手</b>'+listenButton()+''+'</div>'+
- '<div class="scroll" id="feed">'+
+ ''+
  '<div id="guide">'+guideHtml(r,a)+'</div>'+
  (side?row('brick',icon('loot',16)+'曼德尔砖',esc(side.name+' '+(side.stage||'无砖'))):'')+stats(r)+
- '<div class="bar">'+btn('history',icon('history',17)+'历史报点 · '+r.events.length+' 条'+icon(historyOpen?'up':'down',15))+btn('basis','估算依据 '+icon('info',15))+'</div>'+(historyOpen?entries(r):'')+'</div>'+
+ '<div class="bar">'+btn('history',icon('history',17)+'历史报点 · '+r.events.length+' 条'+icon(historyOpen?'up':'down',15))+btn('basis','估算依据 '+icon('info',15))+'</div>'+'<div class="scroll" id="feed">'+(historyOpen?entries(r):'')+'</div>'+
  seg('changeGoal',goals.map((n,i)=>icon(['balanced','target','loot','exit'][i],17)+n),r.goal,'tabs')+'</section></section>'
- setupLayout();$('feed').scrollTop=y;mountChart();if(restoreLine&&line.isConnected)line.focus({preventScroll:true})
+ setupLayout();fitMatchPanel();$('feed').scrollTop=y;mountChart();drawCaption();if(restoreLine&&line.isConnected)line.focus({preventScroll:true})
 }
 function report(){
  const m=maps[s.match.i],o=m.places[0].name
@@ -967,8 +946,8 @@ function controls(){
  '<div class="scroll" id="manage"><div class="controlGrid">'+
  '<div class="mission"><img alt="" src="'+m.preview+'"><div class="context"><div class="brow">'+listenButton()+'</div><h2>'+m.name+'</h2><div>'+r.mode+'　·　我方 '+r.members+' 人　·　'+goals[r.goal]+'</div></div></div>'+
  '<div class="controlRows">'+row('display','显示与交互',s.style?'详细':'极简','display')+row('audio','收音设置',audioSummary(),'live')+row('network','连接诊断',esc(aiStatus()),'net')+
- row('listenMenu','语音报点',listenLabel(),'mic')+row('switch','换地图 / 新一局','','map')+row('home','保留对局，返回首页','','history')+'</div></div></div>'+
- '<footer>'+btn('backGame',icon('play')+'继续对局','primary')+btn('end',icon('exit')+'结束对局','warn')+'</footer></div>'
+ row('listenMenu','语音报点',listenLabel(),'mic')+row('switch','换地图或调整难度','','map')+row('home','保留对局，返回首页','','history')+'</div></div></div>'+
+ roundFooter()+'</div>'
  $('manage').scrollTop=top
 }
 actions.backGame=()=>{go('continue');$('feed').scrollTop=lastFeed}
@@ -1021,8 +1000,8 @@ Object.assign(actions,{
  zoom:()=>{zoom=!zoom;focusPos=zoom?last(s.match,['team'])?.pos:null;liveView(true)},
  basis:()=>{const r=s.match,v=tally(r);popup('估算依据',info('开局估算',range(v.open)+' 人')+info('我方',v.own)+info('已死亡',v.dead??'未上报')+info('已撤离',v.exit??'未上报')+info('剩余敌人估算',v.rest)+'<p>'+esc(v.basis)+'。灰色括号为待确认盒数，不计入死亡。</p>'+btn('count','补报或纠正人数','primary'))},
  entry:i=>{const e=s.match.events[i];popup('报点详情','<h2>'+esc(textOf(e))+'</h2><p>'+stamp(e.t)+' · '+(e.undo?'已撤回':reportAgeText(age(e)))+'</p>'+(e.uncertain?'<p>仅为疑似情报。</p>':threats.includes(e.k)?'<p>危险区域根据报点位置和时间推演，不等同于当前敌人位置。</p>':'')+(e.pos?btn('locate:'+i,'地图定位','primary'):'')+(!e.undo?btn('undo:'+i,'撤回这条报点','fill warn'):''))},
- locate:i=>{zoom=true;focusPos=s.match.events[i].pos;liveView(true);note('已定位到历史区域')},
- undo:i=>{const k=i??s.match.events.findLastIndex(e=>!e.undo);if(k<0)return note('暂无可撤回记录');undoAt(k)},
+ locate:i=>{zoom=true;focusPos=s.match.events[i].pos;liveView(true);showCaption('已定位到历史区域')},
+ undo:i=>{const k=i??s.match.events.findLastIndex(e=>!e.undo);if(k<0)return showCaption('暂无可撤回记录','bad');undoAt(k)},
  post:()=>parseReport($('reportText').value.trim()),quick:i=>parseReport(sheet.querySelectorAll('.grid button')[i].textContent),
  place:()=>popup('选择报点位置','<div class="grid">'+maps[s.match.i].places.map((p,i)=>btn('point:'+i,p.name)).join('')+'</div>','report'),
  point:i=>choosePlace(maps[s.match.i].places[i]),mark:(i,u)=>logEvent({name:focusPoint.name,pos:focusPoint.pos,k:kinds[i],uncertain:!!u}),
@@ -1542,7 +1521,7 @@ function failListening(why){
  listening.wanted=false
  releaseListening()
  phase('failed',why)
- if(!sheet.open)note(why)
+ if(!sheet.open){if(screenName==='play')showCaption(why,'bad',3600);else note(why)}
 }
 function startListening(){
  if(!s.match||!['play','controls'].includes(screenName)||listening.wanted)return
@@ -1634,7 +1613,7 @@ function receiveSpeech(text,id,capturedAt=Date.now()){
    // journal if this was just conversation, so no unconfirmed facts leak.
    if(!applyLine(run,r,e,index)&&!hasAI()){
      runs.delete(r)
-     if(!sheet.open&&mapSpeech.hints(run.map,raw).length)note('听到「'+raw.slice(0,38)+'」，位置未确认，请补报。')
+     if(!sheet.open&&mapSpeech.hints(run.map,raw).length)showCaption('位置未确认，请补报','bad')
      continue
    }
    if(!hasAI()&&e.feedback==='仅记入历史，可点图补标')e.feedback='已核对，统计无变化'
@@ -1649,7 +1628,7 @@ function receiveSpeech(text,id,capturedAt=Date.now()){
    const feed=$('feed')
    const visible=feed&&feed.scrollTop>0&&[...feed.querySelectorAll('.entry')].find(el=>el.getBoundingClientRect().top>=feed.getBoundingClientRect().top)
    const offset=visible?visible.getBoundingClientRect().top:0
-   liveView(true)
+   liveView(true);reportCaption(accepted.at(-1))
    if(visible){
      const row=app.querySelector('[data-a="'+visible.dataset.a+'"]')
      if(row)$('feed').scrollTop+=row.getBoundingClientRect().top-offset
@@ -2105,7 +2084,7 @@ function queueAnalysis(immediate=false){
        const mark=verifyMark(m,input,r)
        if(mark){r.events[m.id-1].aiMark=mark;changed=true}
      }
-     if(changed){runs.delete(r);projectRound(r);save();if(screenName==='play')liveView(true)}
+     if(changed){runs.delete(r);projectRound(r);save();if(screenName==='play'){liveView(true);if(last?.aiMark)reportCaption(last)}}
      if(!validPlan(v,input))throw Error('建议依据不足')
      const expires=Math.min(Date.now()+45000,...input.active.map(p=>r.events[p.id-1].t+45000),...v.evidence.filter(id=>r.events[id-1].aiMark).map(id=>r.events[id-1].t+45000))
      if(expires<=Date.now())throw Error('报点已过期')
@@ -2128,14 +2107,14 @@ function adviceFor(r){return validReply(r)?cloud.reply.lines:localAdvice(r)}
 function guideHtml(r,a){
  const busy=cloud.pending===r
  const label=busy?'AI 正在分析…':validReply(r)?'AI · '+goals[r.goal]:!hasAI()?'本地建议':cloud.phase==='error'?esc(aiStatus())+' · 本地':cloud.reply?.r===r?'建议过期 · 本地':'本地建议'
- return '<div class="aiLine" role="status"><span>'+label+'</span>'+btn(hasAI()?'askAI':'cloudAPI',!hasAI()?'连接 AI':busy?'分析中':cloud.phase==='error'?'重试 AI':'重新分析','link',busy?'disabled':'')+'</div>'+
+ return '<div class="aiLine" role="status"><span>'+label+'</span>'+btn(hasAI()?'askAI':'cloudAPI',!hasAI()?'连接 AI':busy?'分析中':cloud.phase==='error'?'重试 AI':'重新分析','link',busy?'disabled':'')+btn('readPlan','详情 '+icon('forward',14),'readPlan','aria-label="查看完整战术建议"')+'</div>'+
  '<h2 class="advice">'+esc(a[0])+'</h2><p><small>继续条件</small>'+esc(a[1])+'</p><p><small>退路</small>'+esc(a[2])+'</p>'+(a[3]?'<p><small>需补充</small>'+esc(a[3])+'</p>':'')
 }
 function refreshGuide(){
  const el=$('guide'),r=s.match
  if(!el||!r||screenName!=='play')return
  const next=guideHtml(r,adviceFor(r))
- if(el.dataset.last!==next){el.innerHTML=next;el.dataset.last=next}
+ if(el.dataset.last!==next){el.innerHTML=next;el.dataset.last=next;sizePlan()}
 }
 
 
@@ -2161,7 +2140,7 @@ async function startCloudMic(){
      const text=await client.transcribe(wav,controller.signal)
      if(!current())return
      if(text)receiveSpeech(text,id,time)
-     else note('没有听清，请再说一次')
+     else showCaption('没听清，请再说一次')
    }catch(err){
      if(current())failListening(engineLabel()+' 中断 · '+(/^(密钥未通过|余额不足|授权受限|请求过于频繁|服务异常 \d+|网络连接失败|请求超时|语音返回异常|豆包识别失败)$/.test(err.message)?err.message:'请重试'))
    }finally{busy=false;if(current())send()}
@@ -2438,7 +2417,7 @@ function guideReady(){
    '<div class="sayExample"><small>先报位置</small><b>我们现在在中控。</b><small>再报敌情和方向</small><b>中控桥上有一队人往核心走。</b></div>'+
    '<p>'+(preflight()?'开局后看到「监听中」就可以直接说话。每句稍停一下，会自动标记和记录。点「监听中」暂停，切到后台也会暂停。':'点地图下方「报点」输入短句，也可以随时点「语音报点」开始监听。')+'</p>'+
    riskPrimer(true)+
-   '<p class="fine">误报可在历史中点开撤回。切换底部策略会刷新战术建议。</p>'+
+   roundGuide()+'<p class="fine">误报可在历史中点开撤回。切换底部策略会刷新战术建议。</p>'+
    btn('readyPick','选择地图 '+icon('right',16),'primary')+btn('guideMic','返回语音设置','fill link'))
 }
 Object.assign(actions,{
@@ -2470,6 +2449,131 @@ Object.assign(actions,{
  manualMic:()=>{armedEngine='';guideReady()}
 })
 sheet.addEventListener('close',refreshStart)
+
+const compactOnly=false,repeatAudioIntent=()=>listening.wanted?'on':'off'
+// Shared UI for an active match. The regular fresh/finish actions own teardown.
+Object.assign(paths,{
+ roundAgain:'M4 10a8 8 0 1 1 1.7 7M4 4v6h6',
+ roundEnd:'M12 2v10M6.6 5.5a8.5 8.5 0 1 0 10.8 0'
+})
+function roundKeys(){
+ const key=(action,symbol,title,kind)=>btn(action,icon(symbol,21),kind,'aria-label="'+title+'" title="'+title+'"')
+ return (compactOnly?'':key('restart','roundAgain','重开一局','roundQuick')+key('end','roundEnd','结束对局','roundQuick red'))+key('controls','balanced','对局控制','roundSettings')
+}
+function roundFooter(){
+ return '<footer class="roundFooter">'+btn('backGame',icon('play',18)+'继续对局','primary')+
+   btn('restart',icon('roundAgain',18)+'重开一局')+btn('end',icon('roundEnd',18)+'结束对局','red')+'</footer>'
+}
+function roundHelp(){
+ if(compactOnly)return '点右上角 '+icon('balanced',16)+' 可重开或结束对局'
+ return '<span class="wideHelp">'+icon('roundAgain',16)+' 重开　'+icon('roundEnd',16)+' 结束　'+icon('balanced',16)+' 对局控制</span>'+
+   '<span class="smallHelp">点右上角 '+icon('balanced',16)+' 可重开或结束对局</span>'
+}
+function roundGuide(){
+ return '<p class="roundGuide">'+icon('balanced',17)+' 在地图右上角打开「对局控制」，可重开或结束对局。重开沿用本局设置，原局会存入历史复盘。</p>'
+}
+let caption=null,captionTimer
+function drawCaption(){
+ const el=$('roundCaption')
+ if(!el||!caption||caption.match!==s.match||caption.until<=Date.now())return
+ el.className='roundCaption'
+ void el.offsetWidth
+ el.className='roundCaption '+caption.kind
+ if(caption.kind==='learn')el.innerHTML=roundHelp()
+ else if(caption.kind==='risk'){
+   const hint=document.createElement('span');hint.id='riskHint';hint.textContent=caption.text
+   el.textContent='';el.append(hint)
+ }else el.textContent=caption.text
+}
+function showCaption(text,kind='good',ms=2100){
+ if(screenName!=='play'||!s.match)return
+ clearTimeout(captionTimer)
+ caption={match:s.match,kind,text,until:Date.now()+ms}
+ drawCaption()
+ captionTimer=setTimeout(()=>{
+   caption=null
+   const el=$('roundCaption')
+   if(el){el.className='roundCaption';el.textContent=''}
+ },ms)
+}
+function explainRound(){
+ if(s.roundGuideSeen)return
+ s.roundGuideSeen=true;save()
+ showCaption('','learn',6500)
+}
+function reportCaption(e){
+ if(!e||e.undo||sheet.open||screenName!=='play')return
+ const result=e.feedback||''
+ if(e.uncertain)return showCaption((e.name||'位置')+'待确认，请复报','bad')
+ if(e.pos&&e.name){
+   if(e.k==='team')return showCaption('我方位置已更新 · '+e.name)
+   if(e.k==='facility')return showCaption(result||'设施状态已更新 · '+e.name)
+   return showCaption('已标记 · '+e.name+' '+(e.stage||labels[kinds.indexOf(e.k)]||''))
+ }
+ if(result==='仅记入历史，可点图补标')return showCaption('未识别报点，请补报或点图标记','bad')
+ if(e.question)return showCaption('已收到战术提问')
+ if(result)showCaption(result,/待确认|未确认|未识别|存疑|请补报|请复报/.test(result)?'bad':'good')
+}
+let confirmedFor=null
+function askRound(action){
+ const r=s.match
+ if(!r)return
+ confirmedFor=r
+ const restart=action==='restart'
+ const detail=restart?'本局会存入历史复盘。沿用当前设置，重新计时和统计。':'本局会存入历史复盘，停止语音监听。'
+ popup(restart?'重开一局？':'结束当前对局？',
+  '<div class="roundAsk"><b>'+esc(maps[r.i].name)+' · '+esc(r.mode)+'</b><small>我方 '+r.members+' 人　·　'+esc(goals[r.goal])+'</small></div><p>'+detail+'</p><div class="roundChoices">'+
+   btn('close','取消','fill')+btn(restart?'restartNow':'finishGame',restart?'确认重开':'确认结束',restart?'primary':'primary red')+'</div>')
+ const bar=sheet.querySelector('.bar button')
+ if(!compactOnly)bar.textContent='返回'
+}
+const finishCurrent=actions.finishGame
+actions.end=()=>askRound('end')
+actions.restart=()=>askRound('restart')
+actions.finishGame=()=>{
+ if(!s.match||s.match!==confirmedFor)return
+ confirmedFor=null
+ finishCurrent()
+}
+actions.restartNow=()=>{
+ const r=s.match
+ if(!r||r!==confirmedFor)return
+ confirmedFor=null
+ mapId=r.i;mode=r.mode;members=r.members;goal=r.goal
+ changing=false;studyIntent=false;lastFeed=0;focusPoint=null
+ // Capture listening intent before fresh invalidates the old session.
+ const intent=repeatAudioIntent()
+ go('fresh:'+intent)
+ showCaption('已重开 · '+maps[mapId].name+' '+mode)
+}
+// Measure only on layout/content changes, never on a history scroll.
+function sizePlan(){
+ const panel=app.querySelector('.livePanel'),feed=$('feed'),guide=$('guide')
+ if(!panel||!feed||!guide)return
+ panel.classList.remove('shortPlan','tinyPlan')
+ const available=()=>feed.clientHeight
+ const rows=historyOpen?Math.min(3,Math.max(1,s.match.events.length)):0
+ const reserve=rows?Math.min(46*rows,Math.max(46,Math.floor(panel.clientHeight*.21))):0
+ if(available()<reserve||panel.scrollHeight>panel.clientHeight+1){
+   panel.classList.add('shortPlan')
+   if(available()<Math.min(62,reserve)||panel.scrollHeight>panel.clientHeight+1)panel.classList.add('tinyPlan')
+ }
+}
+let panelWatcher
+function fitMatchPanel(){
+ const panel=$('feed').parentElement
+ panel.classList.add('livePanel')
+ if(panelWatcher)panelWatcher.disconnect()
+ panelWatcher=new ResizeObserver(sizePlan)
+ panelWatcher.observe(panel)
+ sizePlan()
+}
+actions.readPlan=()=>{
+ if(!s.match)return
+ const a=adviceFor(s.match)
+ popup('战术建议','<div class="planDetail"><h2>'+esc(a[0])+'</h2>'+
+  ['继续条件','退路','需补充'].map((label,i)=>a[i+1]?'<small>'+label+'</small><p>'+esc(a[i+1])+'</p>':'').join('')+'</div>')
+}
 
 if(s.match&&!s.parked)go('continue');else home(!s.done);setInterval(clockTick,1000);
 new ResizeObserver(()=>{if(screenName==='recap')$('events')?.querySelector('.selected')?.scrollIntoView({block:'nearest'})}).observe(app)

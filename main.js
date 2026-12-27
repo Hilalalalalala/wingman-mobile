@@ -1128,8 +1128,53 @@ const riskLinks=[
  ['中控','牢区沙地','both',[[270,149],[282,150],[294,142]]],
  ['牢区沙地','老大','both',[[315,144],[323,138]]],
  ['西大','离心机','西大'],['一员','核心','一员'],['二员','蓝室','二员'],
- ['东吊','黑室','东吊'],['罐装区','东吊','both'],['蓝斜','黑室','walk'],
- ['码头','离斜','walk']
+ ['东吊','黑室','东吊',[[301,238],[296,228],[287,235]]],
+ ['总裁','核心','总裁'],['核心','总裁','总裁'],
+ // Remaining bends traced on the same 480 preview as the regional maps.
+ // Spawn approaches are outward only; friendly spawns are never risk sources.
+ ...[
+  ['宿舍出生','宿舍','walk',116,140,118,157],
+  ['宿舍出生','宿舍沙地','walk',132,133,151,134,164,130],
+  ['西大出生','宿舍','walk',110,199,112,176,123,174],
+  ['西大出生','西大','walk',128,224,145,211],
+  ['中控出生','宿舍沙地','walk',205,105,202,117],
+  ['中控出生','中控','walk',227,108],
+  ['发射出生','发射区','walk'],['发射出生','飞升','walk',190,402],
+  ['老大','工业区','both',335,122,337,143,348,158],
+  ['老大','老二','both',365,103,377,128,377,153],
+  ['牢区沙地','二员','both',308,135,309,150],
+  ['二员','工业区','both',313,155,322,161,339,162],
+  ['工业区','老二','both',364,168],
+  ['工业区','罐装区','both',344,190,349,212,359,226],
+  ['老二','罐装区','both',381,197,377,222],
+  ['罐装区','老三','both',363,256,356,265],
+  ['罐装区','东吊','both',350,231,337,225,329,239],
+  ['老三','东吊','both',331,257,321,249],
+  // Interior walks do not bypass the four guarded perimeter links.
+  ['核心','浮力室','both',234,209,223,210],
+  ['核心','蓝室','both',246,205,257,205],
+  ['核心','离心机','both',235,231,224,237],
+  ['核心','黑室','both',247,223,248,234],
+  ['浮力室','离斜','both',192,210,187,218],
+  ['离斜','离心机','both',188,241],
+  ['蓝室','蓝斜','both',281,211],
+  ['蓝斜','黑室','both',283,231,276,244],
+  ['离心机','花园','both',216,263,228,266],
+  ['黑室','花园','both',261,258,252,268],
+  ['花园','拉闸撤','both',247,283],
+  ['码头','离斜','both',170,276,174,259,174,225,181,217],
+  ['码头','花园','both',183,278,197,274,212,274,225,281],
+  ['花园','试车场','both',251,286,267,302,285,313,297,324],
+  ['试车场','丢包','both',321,349],
+  ['拉闸撤','试车场','both',269,302,281,316,293,321],
+  ['发射区','飞升','both',192,402],
+  ['发射区','拉闸撤','both',184,376,204,352,229,327,254,302,263,294],
+  ['发射区','试车场','both',184,376,204,352,229,327,254,302,263,294,278,310,293,322]
+ ].map(([from,to,gate,...xy])=>{
+   const bends=[]
+   for(let i=0;i<xy.length;i+=2)bends.push([60+xy[i]*390/480,44+xy[i+1]*390/480])
+   return [from,to,gate,bends]
+ })
 ]
 const regionalLinks={
  'zero-dam':{
@@ -1142,9 +1187,17 @@ const regionalLinks={
    ['坝体','集装箱',235,109,252,114],['东楼经理室','停车场',303,173],
    ['停车场','主变电站',326,202,303,194,288,201],
    ['主变电站','小变电站',282,255,273,267],
-   ['小变电站','小军营',274,277,289,294],['小军营','游客中心',331,303,349,293,367,296],
+   ['小变电站','小军营',271,277,289,294],['小军营','游客中心',331,303,349,293,367,296],
    ['西楼','主变电站',230,166,241,185,276,197],
-   ['河滩','小变电站',165,255,207,256,218,279,238,286]
+   ['河滩','小变电站',157,273,170,285,203,285,219,287,238,286],
+   ['水泥厂','小变电站',161,226,175,243,199,243,211,252,217,275,239,286],
+   ['管道','水泥厂',126,157,123,169,112,183,121,192],
+   ['水泥厂','工地',148,180,163,169,178,159,188,156],
+   ['坝体','工地',211,89,202,92,197,118,198,132],
+   ['工地','集装箱',214,130,231,127,244,126],
+   ['集装箱','停车场',287,131,308,143,333,157,341,171],
+   ['主变电站','游客中心',310,245,333,248,355,268,369,284],
+   ['主变电站','小军营',277,260,274,271,290,279]
   ]
  },
  'longbow-valley':{
@@ -1152,7 +1205,7 @@ const regionalLinks={
   roads:[
    ['雷达站北厅','雷达站',257,108],['雷达站','超星车站',264,158,252,170,238,175],
    ['雷达站','储藏站',281,144,291,146],['储藏站','储藏站码头'],
-   ['超星车站','溪谷水道',269,193],['超星车站','变电站',215,191,209,211,192,218],
+   ['超星车站','溪谷水道',269,191,280,198],['超星车站','变电站',215,191,209,211,192,218],
    ['超星车站','阿米亚小镇',250,224,265,250,276,257,290,245],
    ['阿米亚小镇','小火车站',342,249,366,260,385,257],
    ['小火车站','荒废村庄',412,261,422,276],
@@ -1162,7 +1215,17 @@ const regionalLinks={
    ['检查站','溪谷运河',181,366,191,371],['检查站','坠机之地',152,350,157,328],
    ['沙径牧场','检查站',97,354,122,363],['沙径牧场','加尔比旧址',74,289,77,270],
    ['加尔比旧址','小型庄园',87,244],['小型庄园','变电站',137,226,157,204,174,207],
-   ['小型庄园','溪谷静水湾',106,209,96,198]
+   ['小型庄园','溪谷静水湾',113,212,109,199,91,195],
+   ['雷达站北厅','储藏站',273,110,282,138,293,150],
+   ['储藏站','溪谷水道',322,170,313,181],
+   ['储藏站','超星车站',290,146,274,155,270,183,263,190],
+   ['变电站','雷达站',167,192,174,167,189,156,206,140,221,141,237,151],
+
+   ['坠机之地','沙径牧场',131,311,128,320,103,331],
+
+   ['溪谷运河','皇后酒店',190,362,198,350,212,342],
+   ['荒废村庄','阿米亚小镇',398,266,384,261,365,266,344,251],
+   ['蓝港码头','阿米亚小镇',286,349,263,344,243,331,249,284,271,273,291,249]
   ]
  },
  brakkesh:{
@@ -1176,8 +1239,15 @@ const regionalLinks={
    ['集市','阿萨拉营地',258,118,270,139,282,151,302,135],
    ['阿萨拉营地','东桥',337,162,350,188,379,188],
    ['阿萨拉营地','博物馆',307,138,277,167,261,183],
-   ['博物馆','塔前广场',224,207,225,228,227,262],
-   ['塔前广场','巴别塔',235,304,225,326]
+   ['博物馆','塔前广场',218,213,243,216,243,259,235,275],
+   ['塔前广场','巴别塔',235,304,225,326],
+   ['停车场','大浴场',188,96,193,77,210,72],
+   ['大浴场','蓝调山城',241,71,276,69,291,85],
+   ['集市','蓝调山城',261,111,266,95,285,90],
+   ['蓝调山城','东桥',338,109,357,131,348,161,363,186],
+   ['阿坦亚遗址','塔前广场',159,208,179,221,220,225,242,230,242,261],
+   ['东桥','塔前广场',365,189,346,197,323,218,293,234,263,242,242,252],
+   ['东桥','博物馆',365,189,349,195,317,209,290,194,276,177,261,184]
   ]
  },
  'tide-prison':{
@@ -1189,7 +1259,14 @@ const regionalLinks={
    ['禁闭区','停机坪',315,231,325,217],['办公区','典狱长室',225,282],
    ['综合区','主楼',186,152,206,153],['主楼','电梯井'],
    ['主楼','牢房区',242,169,260,152],['牢房区','施工区',270,139,290,122],
-   ['主楼','潮汐控制室',223,126,220,103],['综合区','水动力渠',149,150,143,137]
+   ['主楼','潮汐控制室',223,126,220,103],['综合区','水动力渠',149,150,143,137],
+   ['西岸','综合区',126,261,130,242,130,197,129,176,145,149,157,159],
+   ['装卸区','综合区',131,259,131,188,143,155],
+   ['综合区','电梯井',185,178,194,189],
+   ['电梯井','牢房区',238,187,254,166,262,155],
+   ['施工区','潮汐控制室',272,133,252,137,241,136,237,104,227,99],
+   ['牢房区','禁闭区',301,171,315,183,318,207,315,224],
+   ['医疗区','典狱长室',273,286,243,288,233,294]
   ]
  },
  az3:{
@@ -1206,103 +1283,99 @@ const regionalLinks={
    ['东桥','海水处理区',412,193,412,225,396,225],
    ['海水处理区','仿星器研究所',357,224],['仿星器研究所','压水堆',346,184],
    ['废水堆放区','压水堆',347,130],['海水处理区','东南厂区',373,237],
-   ['东南厂区','海边办公楼',376,270]
+   ['东南厂区','海边办公楼',376,270],
+   ['西桥','乏燃料处理厂',84,230,84,249,86,276],
+   ['西桥','老科学院',87,233,136,235,153,244,156,260],
+   ['运输仓库','老科学院',201,312,191,300,190,281],
+   ['后处理厂','乏燃料处理厂',118,313,107,295],
+   ['老科学院','汽轮机室',192,277,195,256,221,256,226,239],
+   ['石棺','应急火电站',203,153,184,171,171,171,155,185],
+   ['石棺','核心反应堆',215,163,208,174,208,190],
+   ['东桥','压水堆',406,190,395,169,375,134,351,132],
+   ['压水堆','海水处理区',365,172,373,195],
+   ['仿星器研究所','东南厂区',344,219,355,237],
+   ['海边办公楼','海水处理区',394,279,410,272,414,254,401,233],
+   ['废水堆放区','东桥',370,125,380,134,408,189]
   ]
  }
 }
-// Expand regional report evidence along curated polylines only. The first
-// and last points always come from the active round's own index.
-function regionalPaths(m,map,roads){
- const node=new Map(map.places.map(([n,x,y])=>[n,[x,y]]))
- const canonical=n=>roads.aliases?.[n]||n
- const source=canonical(m.name),dest=canonical(m.toward)
- if(!node.has(source)||!map.frame||dest===source)return []
- const [cx,cy,span]=map.frame
- const graph=new Map()
- function link(a,b,bends){
+// Cache fixed geometry only. Gate evidence, direction and timing belong to one report.
+const roadCache=new WeakMap()
+function routeGraph(map,roads){
+ if(roadCache.has(map))return roadCache.get(map)
+ const nodes=new Map(map.places.map(([name,x,y])=>[name,[x,y]])),graph=new Map()
+ function link(a,b,bends,gate){
+   if(!nodes.has(a)||!nodes.has(b))return
    if(!graph.has(a))graph.set(a,[])
-   graph.get(a).push({to:b,bends})
+   graph.get(a).push({to:b,bends,gate})
  }
- for(const [a,b,...coords] of roads.roads){
-   if(!node.has(a)||!node.has(b))continue
-   const bends=[]
-   for(let i=0;i<coords.length;i+=2)bends.push([cx+(coords[i]-240)*span/480,cy+(coords[i+1]-240)*span/480])
-   link(a,b,bends);link(b,a,bends.slice().reverse())
- }
- const speed=3.5,reach=172
- const queue=[{n:source,d:0,depth:0}],best=new Map(),paths=[]
- // First arrival wins even where two streets join. Don't grow a feedback
- // loop back towards the origin, or treat a later branch as a second sighting.
- while(queue.length){
-   queue.sort((a,b)=>b.d-a.d)
-   const item=queue.pop()
-   if(best.has(item.n))continue
-   best.set(item.n,item)
-   if(item.sections)paths.push(...item.sections)
-   if(item.depth>=3||item.d>=reach)continue
-   for(const {to,bends} of graph.get(item.n)||[]){
-     if(best.has(to))continue
-     const first=item.first||to,sections=[]
-     let a=item.depth?node.get(item.n):m.pos,d=item.d
-     for(const b of [...bends,node.get(to)]){
-       const len=Math.hypot(b[0]-a[0],b[1]-a[1])
-       if(len>0)sections.push({from:item.n,to,a,b,first,start:d/speed,end:(d+len)/speed,dist:d})
-       d+=len;a=b
-     }
-     if(d<=reach)queue.push({n:to,d,depth:item.depth+1,sections,first})
+ if(roads){
+   const [cx,cy,span]=map.frame
+   for(const [a,b,...coords] of roads.roads){
+     const bends=[]
+     for(let i=0;i<coords.length;i+=2)bends.push([cx+(coords[i]-240)*span/480,cy+(coords[i+1]-240)*span/480])
+     link(a,b,bends);link(b,a,bends.slice().reverse())
+   }
+ }else{
+   for(const [a,b,gate,bends=[]] of riskLinks){
+     link(a,b,bends,gate==='both'||gate==='walk'?null:gate)
+     if(gate==='both')link(b,a,bends.slice().reverse())
    }
  }
- const heading=dest&&['seen','danger'].includes(m.kind)?best.get(dest)?.first:null
+ const fixed={nodes,graph}
+ roadCache.set(map,fixed)
+ return fixed
+}
+function riskPaths(m,map,facilities=[]){
+ if(m.floor||m.uncertain||!['danger','seen','shot','steps'].includes(m.kind))return []
+ const space=map.id==='space-base',roads=space?null:regionalLinks[map.id]
+ if(!space&&(!roads||!map.frame))return []
+ const {nodes,graph}=routeGraph(map,roads)
+ if(!nodes.has(m.name)||!m.pos||pinKey(nodes.get(m.name))!==pinKey(m.pos))return []
+ const canonical=n=>roads?.aliases?.[n]||n
+ const source=canonical(m.name),dest=canonical(m.toward)
+ if(dest===source)return []
+ const gates=new Map(facilities.map(f=>[f.key,f]))
+ const speed=space?routeSpeed(m):3.5,reach=space?134:172
+ const queue=[{name:source,t:0,d:0,depth:0}],done=new Map(),paths=[]
+ // Emit every reachable street, even when two streets rejoin. Only the
+ // earliest arrival at a junction may start the next wave of branches.
+ while(queue.length){
+   queue.sort((a,b)=>b.t-a.t||b.depth-a.depth)
+   const item=queue.pop(),from=item.name
+   if(done.has(from))continue
+   done.set(from,item)
+   if(item.depth>=3||item.d>=reach)continue
+   for(const {to,bends,gate} of graph.get(from)||[]){
+     if(done.has(to)||gates.get(from)?.open===false||gates.get(to)?.open===false)continue
+     const door=gate&&gates.get(gate)
+     if(gate&&(!door?.open||age(door)>=45||door.friendly))continue
+     // Keep long direct crossings continuous. Never extend subsequent branches past reach.
+     const limit=item.depth?reach:172
+     const crossing=space?(from==='发射区'||to==='发射区')&&[from,to].some(n=>n==='拉闸撤'||n==='试车场'):
+       map.id==='zero-dam'?[from,to].includes('小变电站')&&[from,to].some(n=>n==='河滩'||n==='水泥厂'):
+       map.id==='longbow-valley'&&[['沙径牧场','加尔比旧址'],['超星车站','阿米亚小镇']].some(pair=>pair.includes(from)&&pair.includes(to))
+     const first=item.first||to
+     const sand=to.endsWith('沙地')?nodes.get(to):from.endsWith('沙地')?nodes.get(from):null
+     let a=item.depth?nodes.get(from):m.pos,d=item.d
+     let t=door?Math.max(item.t,((door.capturedAt??door.t??m.t)-m.t)/1000||0):item.t
+     for(const b of [...bends,nodes.get(to)]){
+       const len=Math.hypot(b[0]-a[0],b[1]-a[1])
+       if(!len)continue
+       const step=Math.min(len,limit-d),end=t+step/speed
+       const tip=step===len?b:a.map((v,i)=>v+(b[i]-v)*step/len)
+       paths.push({from,to,a,b:tip,first,start:t,end,dist:d,sand,crossing})
+       d+=len;t=end;a=b
+       if(d>=limit)break
+     }
+     if(d<=limit&&a===nodes.get(to))queue.push({name:to,t,d,depth:item.depth+1,first})
+   }
+ }
+ paths.sort((p,q)=>p.start-q.start)
+ const heading=dest&&['danger','seen'].includes(m.kind)?paths.find(p=>p.first===dest)?.first||done.get(dest)?.first:null
  if(dest&&!heading)return []
  const influence=heading?Math.max(0,1-m.age/32):0
  return paths.map(p=>({...p,weight:(122+(p.first===heading?133:-69)*influence)/255}))
-}
-function riskPaths(m,map,facilities){
- if(m.floor||m.kind==='opening'||m.uncertain)return []
- const nodes=new Map(map.places.map(([name,x,y])=>[name,[x,y]]))
- const source=nodes.get(m.name)
- if(!source||pinKey(source)!==pinKey(m.pos))return []
- if(map.id!=='space-base')return regionalLinks[map.id]?regionalPaths(m,map,regionalLinks[map.id]):[]
- const gates=new Map(facilities.map(f=>[f.key,f]))
- const graph=new Map()
- function add(a,b,gate,bends){
-   if(!nodes.has(a)||!nodes.has(b)||gates.get(a)?.open===false||gates.get(b)?.open===false)return
-   const open=gate==='walk'||gate==='both'?null:gates.get(gate)
-   if(gate!=='walk'&&gate!=='both'&&(!open?.open||age(open)>=45||open.friendly))return
-   if(!graph.has(a))graph.set(a,[])
-   graph.get(a).push({next:b,bends,opened:open?Math.max(0,(open.capturedAt-m.t)/1000):0})
- }
- for(const [a,b,gate,bends=[]] of riskLinks){
-   add(a,b,gate,bends)
-   if(gate==='both')add(b,a,gate,[...bends].reverse())
- }
- const paths=[]
- function walk(name,via,time,dist){
-   for(const {next,opened,bends} of graph.get(name)||[]){
-     if(via.includes(next))continue
-     const chain=[...via,next],sections=[]
-     let a=nodes.get(name),start=Math.max(time,opened),travel=dist
-     // Carry elapsed travel through each bend. Branches start at the same
-     // observation time regardless of where the friendly squad spawned.
-     for(const b of [...bends,nodes.get(next)]){
-       const d=Math.hypot(b[0]-a[0],b[1]-a[1])
-       if(!d)continue
-       const end=start+d/routeSpeed(m)
-       const sand=next.endsWith('沙地')?nodes.get(next):name.endsWith('沙地')?nodes.get(name):null
-       sections.push({from:name,to:next,a,b,start,end,dist:travel,first:chain[1],sand})
-       travel+=d;start=end;a=b
-     }
-     if(travel>134)continue
-     paths.push(...sections)
-     if(chain.length<4)walk(next,chain,start,travel)
-   }
- }
- walk(m.name,[m.name],0,0)
- paths.sort((p,q)=>p.start-q.start)
- const directed=m.toward&&['seen','danger'].includes(m.kind)?paths.find(p=>p.to===m.toward)?.first:null
- if(m.toward&&!directed)return []
- const influence=directed?Math.max(0,1-m.age/32):0
- return paths.map(p=>({...p,weight:(122+(p.first===directed?133:-69)*influence)/255}))
 }
 function shadeRisk(buf,signal,paths,project,period,unit){
  const {kind,age:t}=signal
@@ -1323,7 +1396,7 @@ function shadeRisk(buf,signal,paths,project,period,unit){
  }
  // Keep the source independent of direction. With no supported route it does not grow.
  spot(signal.pos,kind==='shot'?17:kind==='steps'?12:14,1)
- for(const {a,b,start,end,dist,weight,sand} of paths){
+ for(const {a,b,start,end,dist,weight,sand,crossing} of paths){
    if(t<=start)continue
    const length=Math.hypot(b[0]-a[0],b[1]-a[1])
    const reach=Math.min(1,(t-start)/(end-start))
@@ -1335,7 +1408,7 @@ function shadeRisk(buf,signal,paths,project,period,unit){
      const pos=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]
      // Open ground broadens locally as the front arrives, never at t=0.
      const spread=sand?Math.max(0,1-Math.hypot(pos[0]-sand[0],pos[1]-sand[1])/22):0
-     spot(pos,3+head*((kind==='shot'?10:8)+spread*8),power)
+     spot(pos,crossing?2+head*2:3+head*((kind==='shot'?10:8)+spread*8),power)
    }
  }
 }
@@ -1395,7 +1468,7 @@ function drawRanges(g,c,r,pins,proj,scale,w,h){
  const map=projectRound(r).map
  const sectors=s.risk?signals.map(m=>sightSectors(m,map)):[]
  c.dataset.exposure=JSON.stringify(sectors.flat().map(p=>p.name))
- const paths=s.risk?signals.map(m=>riskPaths(m,projectRound(r).map,facilities)):[]
+ const paths=s.risk?signals.map(m=>riskPaths(m,map,facilities)):[]
  const covered=[...new Set(paths.flatMap((list,i)=>list.filter(p=>signals[i].age>p.start).map(p=>p.from+'→'+p.to)))]
  c.dataset.riskPaths=JSON.stringify(covered)
  const control=app.querySelector('[data-a="riskQuick"]')
@@ -1476,7 +1549,6 @@ function sideTime(g,opt,available){
 }
 
 const combatGlyph='M3 3 8 4 19 15 15 19 4 8ZM14 20l6-6M17 17l4 4M14 6l2-2 5-1-1 5-2 2M4 14l6 6M7 17l-4 4M5 15l1-1M9 19l1-1'
-
 
 const probe=document.createElement('canvas').getContext('2d')
 let currentLayer=0,point=0,query='',hit=[],details=false,dtab=0

@@ -569,3 +569,69 @@ button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
  outline:none;box-shadow:inset 0 -2px var(--mint)
 }
 @media(max-height:370px){.livePanel.tinyPlan #guide h2{-webkit-line-clamp:1}.livePanel.tinyPlan .stats{padding-block:3px}}
+
+.lessonNav,.lesson{--accent:var(--mint)}
+.lesson .lessonNav{--accent:inherit}
+.lesson:is(.step3,.step4){--accent:#ffb458}
+.lessonNav{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;color:var(--accent);font-size:14px;margin:12px 0 19px}
+.lessonNav span{font:600 12px/1.2 ui-monospace,monospace;letter-spacing:1px}
+.lessonNav div{grid-column:1/-1;display:flex;gap:6px}
+.lessonNav i{height:2px;flex:1;background:#273739}
+.lessonNav .lit{background:var(--accent);opacity:.45}
+.lessonNav [aria-current]{opacity:1;box-shadow:0 0 7px var(--accent)}
+.lesson h2{margin:21px 0 6px;font-size:clamp(18px,5.4vw,23px)}
+.lesson h2 span{color:var(--accent)}
+.lesson p{font-size:15px;line-height:1.65;margin:0;color:#c8d4d6}
+.lesson>small{display:block;color:var(--dim);text-align:center;font-size:12px;margin-top:13px}
+.lessonFoot,.practiceTools{display:grid;grid-template-columns:1fr 1.75fr;gap:12px;margin-top:18px}
+.lessonFoot button,.practiceTools button{border-bottom:1px solid var(--line);min-height:46px;font-size:15px}
+.lessonFoot .primary{margin:0;min-width:0}
+.practiceCards{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.practiceCards>*{position:relative;isolation:isolate;min-height:145px;aspect-ratio:1/1.07;display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;padding:12px;width:100%;overflow:hidden;background:#0b1718}
+.practiceCards>div{opacity:.5}
+.practiceCards img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.practiceCards>*:before{content:"";position:absolute;inset:0;z-index:-1;opacity:1;transform:none;background:linear-gradient(transparent 20%,#051011f8 93%)}
+.practiceCards span{font-size:16px;font-weight:650;line-height:1.5}
+.practiceCards small{font-size:12px;font-weight:400;display:block;color:#c0cfd0}
+.lesson .practiceHot{position:relative;color:var(--accent)}
+.practiceHot:after{content:"";position:absolute;inset:0;border:2px solid var(--accent);pointer-events:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,12px 0,12px 12px,0 12px,0 calc(100% - 12px),12px calc(100% - 12px),12px 100%,calc(100% - 12px) 100%,calc(100% - 12px) calc(100% - 12px),100% calc(100% - 12px),100% 12px,calc(100% - 12px) 12px,calc(100% - 12px) 0,12px 0)}
+.practiceMap{position:relative;isolation:isolate;aspect-ratio:1/.53;overflow:hidden;background:#0a1516}
+.practiceCrop{position:absolute;left:-24%;width:148%;aspect-ratio:1}
+.practiceCrop>img,.practiceCrop>canvas{position:absolute;inset:0;width:100%;height:100%}
+.practiceMap img{opacity:.8}
+.practiceHud{position:absolute;top:0;left:0;font-size:12px;color:#e6f2f2;padding:7px 10px;background:#020809de;pointer-events:none}
+.landmark{position:absolute;transform:translate(-50%,-50%);font-size:12px;padding:1px 4px;line-height:1.3;background:#041011dc;white-space:nowrap}
+.landmark:has(button,canvas){background:none;padding:0}
+.landmark canvas{display:block;width:50px;height:50px}
+.landmark strong{position:absolute;top:90%;left:50%;transform:translateX(-50%);color:var(--accent);background:#030909df;padding:2px 4px}
+.practiceMap .tapTarget{position:relative;width:58px;height:58px;border-radius:50%;border:2px solid var(--mint);background:#03221dce;box-shadow:0 0 0 7px #63f4d735,0 0 0 14px #63f4d717;font-size:16px;font-weight:bold;color:var(--mint)}
+@media(prefers-reduced-motion:no-preference){
+ .tapTarget:after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--mint);animation:locatePoint 1.9s ease-out infinite}
+ @keyframes locatePoint{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.65)}}
+}
+.practiceTools{grid-template-columns:1fr 1fr;margin-top:0}
+.practiceTools button{font-size:14px;padding:0 3px}
+.practiceTools [aria-pressed=true],.practiceTypes .practiceHot{color:var(--accent);border-color:currentColor;background:linear-gradient(transparent,#ffad521f)}
+.practiceTypes{text-align:center}
+.practiceTypes b{display:block;padding:7px 0 13px;border-bottom:1px solid var(--line)}
+.practiceTypes>div{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+.practiceTypes>div>*{font-size:15px;line-height:44px;border-bottom:1px solid var(--line);color:var(--dim);padding:0}
+@media(max-height:680px){
+ .lessonNav{margin:7px 0 10px;gap:6px}
+ .lesson h2{margin-top:12px}
+ .lesson p{font-size:14px}
+ .lessonFoot{margin-top:10px}
+ .lesson>small{margin-top:8px}
+ .practiceTypes>div>*{line-height:39px}
+}
+.lesson .practiceTools button,.lesson .practiceTypes button{--light:var(--accent);--wash:#dd872937}
+.lesson .practiceCards button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(max-height:680px) and (max-width:380px){
+ .lessonNav{margin:5px 0 9px}
+ .lesson h2{margin:9px 0 4px}
+ .lesson p{line-height:1.5}
+ .lesson .practiceTypes b{padding:4px 0 9px}
+ .practiceTypes>div>*{line-height:35px}
+ .practiceTools button{min-height:44px}
+ .lesson .lessonFoot{margin-top:7px}
+}

@@ -78,8 +78,8 @@ function cover(i){
 }
 function welcomeActions(){
  return '<div class="brow">首次使用</div><h2>准备你的第一局</h2>'+
-  '<p>连接模型，设置开局自动监听。<br>说一句话，就能在地图上标出位置和敌情。</p>'+
-  btn('guide','开始设置 '+icon('right',18),'primary')+
+  '<p>练习选图、标记敌情和撤回报点。<br>也可以连接 AI，设置语音报点。</p>'+
+  btn('guide','开局指南 '+icon('right',18),'primary')+
   btn('try',icon('play',16)+'先试一局','direct')+
   '<div class="quickStart">'+btn('study',icon('book',16)+'熟悉地图')+btn('cloudAPI',icon('net',17)+'连接模型')+btn('home','进入首页 '+icon('forward',13))+'</div>'
 }
@@ -107,7 +107,7 @@ Object.assign(actions,{
  begin:()=>{if(s.match)return confirmReplace('fresh');go('fresh')},
 fresh:startRound,recent:()=>{studyIntent=false;go('pick:'+s.recent)},
  continue:()=>{setup=false;screenName='play';liveView()},review:()=>historyList(),
- settings:()=>{screenName='settings';page('设置',row('network','网络与连接',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('guide','开局指南','AI 与麦克风','book'))}
+ settings:()=>{screenName='settings';page('设置',row('network','网络与连接',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('guide','开局指南','报点、AI 与语音','book'))}
 })
 function confirmReplace(a){popup('本局仍在进行','<p>继续会把本局存入历史复盘，然后开始新对局。</p>'+btn(a,'结束本局并继续','primary')+btn('close','保留本局','fill'))}
 function display(){popup('显示与交互','<div class="displayChoices">'+group('报点样式')+seg('style',['极简','详细'],s.style)+group('标记容量')+seg('limit',['轻量档（4 个）','标准档（8 个）'],s.limit)+sw('risk','危险区域',s.risk)+group('报点显示时间')+seg('ttl',periodLabels,s.ttl,'seg durations')+'</div>'+'<p>六图按已知通路估算危险范围，缺少通路时仅提示报点附近。颜色不代表真实轨迹。满额移除最早标记，历史保留。</p>')}
@@ -2824,15 +2824,82 @@ function startOptions(){
     row('audio','开局语音',preflight()?'自动监听 · '+engineLabel():'关闭 · 点此设置','mic')+
     (preflight()?'<p class="preNote">点击开始后自动监听。局中点「监听中」可暂停。</p>':'')+riskPrimer(false)
 }
+// Practice uses the same atlas, glyph and route renderer with a private buffer.
+// No round, persisted events, network client or device permission is needed.
+const lessonTitles=['选图开局','点图报点','选择类型','危险区域','连接模型','设置语音']
+function lessonNav(i){
+ const num=n=>String(n).padStart(2,'0')
+ return '<div class="lessonNav"><b>'+lessonTitles[i-1]+'</b><span>'+num(i)+' / 06</span><div>'+lessonTitles.map((_,j)=>'<i class="'+(j<i?'lit':'')+'" '+(j===i-1?'aria-current="step"':'')+'></i>').join('')+'</div></div>'
+}
+function practiceMap(step,show,removed){
+ const map=maps[0],p=map.places.find(p=>p.name==='中控')
+ const coord=([x,y])=>[50+100*(x-map.view.cx)/map.view.span,50+100*(y-map.view.cy)/map.view.span]
+ const tag=(q,content)=>{const [x,y]=coord(q.pos);return '<div class="landmark" style="left:'+x+'%;top:'+y+'%">'+content+'</div>'}
+ const focus=step===2?btn('lesson:3','中控','tapTarget','aria-label="点中控报点" data-keep'):removed?'中控':'<canvas width="100" height="100" id="sampleShot" aria-label="中控枪声"></canvas><strong>1分25秒前</strong>'
+ return '<div class="practiceMap"><div class="practiceCrop" style="top:'+ (43-coord(p.pos)[1]*1.48/.53)+'%"><img src="'+map.preview+'" alt="">'+
+  (step===4&&!removed&&show?'<canvas aria-hidden="true" id="sampleRisk" width="'+N+'" height="'+N+'"></canvas>':'')+
+  map.places.filter(q=>['宿舍','工业区'].includes(q.name)).map(q=>tag(q,q.name)).join('')+tag(p,focus)+'</div>'+
+  '<span class="practiceHud">航天基地　机密</span></div>'
+}
+function paintLesson(){
+ const badge=$('sampleShot')
+ if(!badge)return
+ const g=badge.getContext('2d')
+ g.scale(2,2)
+ WingmanC.draw(g,{kind:'shot',x:25,y:25,age:85},'simple')
+ const c=$('sampleRisk')
+ if(!c)return
+ const m=maps[0],v=m.view,proj=pos=>pos.map((z,i)=>N*(.5+(z-(i?v.cy:v.cx))/v.span))
+ const sample={id:m.id,frame:[v.cx,v.cy,v.span],places:m.places.filter(p=>p.pos).map(p=>[p.name,...p.pos])}
+ const signal={kind:'shot',pos:m.places.find(p=>p.name==='中控').pos,name:'自选位置',age:85}
+ const ctx=c.getContext('2d'),buf=ctx.createImageData(N,N)
+ shadeRisk(buf.data,signal,riskPaths(signal,sample),proj,120,N/v.span)
+ ctx.putImageData(buf,0,0)
+}
+function lesson(value,state='shown'){
+ const i=+value,hidden=state==='hidden',removed=state==='removed'
+ const key=(a,t,cl='')=>btn(a,t,cl,'data-keep')
+ let demo,heading,body
+ if(i===1){
+   demo='<div class="practiceCards">'+maps.slice(0,2).map((m,j)=>{
+     const html='<img alt="" src="'+m.preview+'"><span>'+m.name+'<small>'+matchRules.list(m.id).join(' / ')+'</small></span>'
+     return j?'<div aria-hidden="true">'+html+'</div>':key('lesson:2',html,'practiceHot')
+   }).join('')+'</div>'
+   heading='先选<span>这局的地图</span>'
+   body='试着点「航天基地」。正式开局时，选好难度、我方人数和本局目标，再点「开始对局」。'
+ }else if(i===2){
+   demo=practiceMap(i)
+   heading='点一下<span>中控</span>，就能报点'
+   body='队友说「中控有枪声」。点地图上的中控，再选你听到的声音。点空白处也能标记具体位置。'
+ }else if(i===3){
+   demo='<div class="practiceTypes"><b>自选位置 · 标记类型</b><div>'+[...labels.slice(0,7),"疑似脚步"].map(t=>t==='枪声'?key('lesson:4',t,'practiceHot'):'<span>'+t+'</span>').join('')+'</div></div>'
+   heading='听到什么，<span>就标什么</span>'
+   body='直接点图显示「自选位置」。选「枪声」记录坐标和时间。要用地名，点「报点」→「选择地点与类型」。'
+ }else{
+   demo=practiceMap(4,!hidden,removed)+'<div class="practiceTools">'+(removed?key('lesson:4','重新练习'):'<button type="button" data-keep data-a="lesson:4:'+(hidden?'shown':'hidden')+'" aria-pressed="'+!hidden+'">'+icon('alert',16)+'危险区域</button>'+key('lesson:4:removed','撤回这条报点'))+'</div>'
+   heading=removed?'已撤回<span>练习报点</span>':'<span>红色区域</span>怎么看？'
+   body=(removed?'标点和红区一起消失。':hidden?'隐藏红区后，标点和报点记录仍保留。':'红区沿通路扩展，估算敌人可能到达的位置。点「危险区域」可隐藏。')+'报错了？点「历史报点」中的记录，再选「撤回这条报点」。'
+ }
+ const next=['下一步','点中控','标记枪声','了解 AI 设置'][i-1]
+ popup('开局指南','<div class="walk lesson step'+i+'">'+lessonNav(i)+demo+'<h2>'+heading+'</h2><p>'+body+'</p>'+
+ '<div class="lessonFoot">'+key(i===1?'guideAPI':'lesson:'+(i-1),i===1?'跳过练习':'上一步')+key(i===4?'guideAPI':'lesson:'+(i+1),next+icon('right',16),'primary')+'</div>'+
+ '<small>练习不会写入对局 · AI 和语音可选</small></div>')
+ paintLesson()
+}
+Object.assign(actions,{lesson})
+
+
 function wizard(n,body){
- const items=['连接模型','设置语音','开始报点']
- popup('开局指南','<div class="walk" id="walk'+n+'"><div class="steps">'+items.map((label,i)=>'<span '+(i+1===n?'aria-current="step"':'')+'>'+String(i+1).padStart(2,'0')+' '+label+'</span>').join('')+'</div>'+body+'</div>')
+ const inTour=setupOrigin==='home'&&n<3
+ const header=inTour?lessonNav(n+4):''
+ const back=inTour&&n===1?btn('lesson:4','上一步 · 危险区域','fill link','data-keep'):''
+ popup(setupOrigin==='prep'?(n===1?'战术 API':'开局语音'):'开局指南','<div class="walk" id="walk'+n+'">'+header+body+back+'</div>')
  sheet.scrollTop=0
 }
 function guideAPI(){
  const ready=hasAI()&&cloud.phase==='ok'&&navigator.onLine
  wizard(1,'<h2>连接战术模型</h2>'+
-   '<p>结合我方动向、敌情和剩余人数，推荐下一步行动。</p>'+
+   (ready?'<p>已连接。AI 会结合我方动向、敌情和剩余人数推荐下一步行动。</p>':hasAI()?'<p>可重试连接，或先用本地建议。</p>':'<p>选好模型，填入 API Key，点「检查并连接」。也可先用本地建议，局中再点「连接 AI」。</p>')+
    info('模型连接','<span id="apiState" role="status">'+esc(aiStatus())+'</span>')+
    (ready?info('战术模型',esc(cloud.client.model))+speechHint():
      (hasAI()?'':modelFields())+
@@ -2849,7 +2916,8 @@ function guideMic(){
  if(usesASR()&&!speechClient()&&Recognition){s.recognizer='browser';save()}
  const issue=micIssue()
  const mode=(id,label,status)=>btn('guideEngine:'+id,label+'<small>'+status+'</small>',(engineId()===id&&!!speechClient())?'on':'','aria-pressed="'+(engineId()===id&&!!speechClient())+'"')
- wizard(2,'<h2>开局就能语音报点</h2>'+
+ wizard(2,'<h2>设置麦克风和语音识别</h2>'+
+  '<p>选好语音识别，可先测音量。局中也能点「语音报点」→「开启整局监听」。</p>'+
   (extraVoice&&engineId()==='doubao'?'<p class="matchHint">'+esc(extraVoice.host||extraVoice.label)+' · '+doubaoState()+'</p>':hasAI()?speechHint():'')+
   '<div class="engines">'+mode('deepseek',voiceName(),sharedState())+mode('doubao','其他语音识别 API',extraVoice?extraVoice.label:'去配置')+'</div>'+systemOption('guideEngine')+
   '<section id="micPanel" data-keep><div class="micTitle">'+icon('mic',18)+'麦克风<small id="micState" role="status">'+(issue?'待设置':'待测试')+'</small></div>'+
@@ -2865,16 +2933,16 @@ function guideReady(){
  releaseAudio()
  if(setupOrigin==='prep'){sheet.close();refreshStart();return}
  wizard(3,'<h2>'+(preflight()?'选图后，开局自动监听':'准备好第一条报点')+'</h2>'+
-   '<p>选地图和难度，再确认我方人数和目标。</p>'+
+   '<p>选地图和难度，确认我方人数和目标，再点「开始对局」。</p>'+
    '<div class="sayExample"><small>先报位置</small><b>我们现在在中控。</b><small>再报敌情和方向</small><b>中控桥上有一队人往核心走。</b></div>'+
-   '<p>'+(preflight()?'开局后看到「监听中」就可以直接说话。每句稍停一下，会自动标记和记录。点「监听中」暂停，切到后台也会暂停。':'点地图下方「报点」输入短句，也可以随时点「语音报点」开始监听。')+'</p>'+
-   riskPrimer(true)+
+   '<p>'+(preflight()?'开局后看到「监听中」就可以直接说话。每句稍停一下，会自动标记和记录。点「监听中」暂停，切到后台也会暂停。':'点地图下方「报点」输入短句，也可以随时点「语音报点」，再选「开启整局监听」。')+'</p>'+
+   riskPrimer(false)+
    roundGuide()+'<p class="fine">误报可在历史中点开撤回。切换底部策略会刷新战术建议。</p>'+
    btn('readyPick','选择地图 '+icon('right',16),'primary')+btn('guideMic','返回语音设置','fill link'))
 }
 Object.assign(actions,{
  readyPick:()=>go('try'),
- guide:()=>{setupOrigin='home';guideAPI()},
+ guide:()=>{setupOrigin='home';lesson(1)},
  prepAPI:()=>{setupOrigin='prep';hasAI()?apiDialog():guideAPI()},
  guideAPI,guideMic,audio:()=>{if(screenName!=='prep')return openMicrophone();setupOrigin='prep';guideMic()},
  guideEngine:id=>{
@@ -2901,6 +2969,7 @@ Object.assign(actions,{
  manualMic:()=>{armedEngine='';guideReady()}
 })
 sheet.addEventListener('close',refreshStart)
+
 
 const compactOnly=false,repeatAudioIntent=()=>listening.wanted?'on':'off'
 // Shared UI for an active match. The regular fresh/finish actions own teardown.

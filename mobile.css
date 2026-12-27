@@ -320,6 +320,17 @@ button.voiceShortcut:is([data-phase="wait"],[data-phase="failed"],[data-phase="p
 }
 
 
+.apiSpec{font-size:14px;color:var(--dim);line-height:1.6;overflow-wrap:anywhere}
+.apiSpec summary{cursor:pointer;color:var(--mint);padding:6px 0}
+.serviceTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.serviceTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;gap:4px;padding:7px 2px;border-bottom:1px solid #26383c;font-size:15px}
+.serviceTabs small{color:var(--dim);font-size:12px}
+.serviceTabs button[aria-pressed=true] small{color:inherit}
+.serviceTabs~p,.walk .matchHint,#sheet .destination{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#sheet .destination,#sheet .matchHint{margin:12px 0;padding:5px 0 5px 12px;border-left:2px solid #48837a;color:#c8dada}
+#sheet .row small{overflow-wrap:anywhere;min-width:0;max-width:56%}
+.walk .engines button{padding-inline:2px;min-width:0}
+@container (width<355px){.serviceTabs button{font-size:13px}.walk .engines button{font-size:13px}}
 .riskLearn{font-size:14px;color:#b5cacc;border-bottom:1px solid #213336}
 .riskLearn summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:46px;list-style:none}
 .riskLearn summary::-webkit-details-marker{display:none}
@@ -393,11 +404,8 @@ button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
 .splash .brow:before{content:"";height:1px;width:28px;background:currentColor}
 .splash .intro h2{font-size:27px;margin:8px 0 10px;letter-spacing:.02em}
 .splash .intro p{margin:0 0 20px;line-height:1.75;color:#b5c9cd;text-wrap:balance}
-.splash .intro .primary:enabled,.splash .intro .direct{width:100%;min-height:49px;border-radius:8px;font-weight:600;font-size:16px;transition:background .14s,color .14s;margin:0}
-.splash .intro .primary:enabled{background:#78e6ce;color:#062320;border:1px solid #9deedc}
-.splash .intro .primary:enabled:before,.splash .intro .direct:before{display:none}
-.splash .intro .primary:enabled:is(:hover,:focus-visible){background:#95f1dd}
-.splash .intro .primary:enabled:is(:active,.contact){background:#63ccb6}
+.splash .intro .primary:enabled,.splash .intro .direct{width:100%;min-height:49px;border-radius:0;font-weight:600;font-size:16px;transition:background .14s,color .14s;margin:0}
+.splash .intro .direct:before{display:none}
 .splash .intro .direct{border:1px solid #314347;margin-top:10px;font-weight:500;color:#d7e7e7}
 .splash .intro .direct:is(:hover,:focus-visible,:active){background:#102224;color:var(--mint)}
 .splash .quickStart{display:grid;align-items:center;grid-template-columns:repeat(3,1fr);gap:0;margin:12px -6px 0}

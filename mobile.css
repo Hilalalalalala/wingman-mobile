@@ -635,3 +635,55 @@ button.altSpeech[aria-pressed=true],.docLink{color:#63f4d7}
  .practiceTools button{min-height:44px}
  .lesson .lessonFoot{margin-top:7px}
 }
+
+.inviteView{padding:4px 0 0;text-align:left}
+.trialHero{display:flex;align-items:center;gap:10px;color:var(--mint)}
+#sheet .trialHero h2{font-size:22px;line-height:1.35;color:#f1fafa;margin:0;font-weight:680;letter-spacing:.01em}
+#sheet .trialText{font-size:14px;line-height:1.6;color:#b1c5c7;margin:9px 0 16px}
+.trialText b{color:#e8fcfa}
+.trialLabel{display:block;color:#d8e8e9;font-size:14px;font-weight:550;line-height:1.5}
+#sheet .inviteView #aiKey{appearance:none;display:block;box-sizing:border-box;color:#fbffff;background:transparent;border:0;border-radius:0;box-shadow:inset 0 -1px #41615f;outline:none;padding:11px 1px;font-size:17px;line-height:1.5;margin:0;width:100%;caret-color:var(--mint)}
+#sheet .inviteView #aiKey:focus{box-shadow:inset 0 -2px var(--mint)}
+#sheet .inviteView #aiKey[aria-invalid=true]{box-shadow:inset 0 -2px #ff8f80}
+#trialFeedback{color:#ff9b88;line-height:1.55;font-size:14px;margin-top:8px;scroll-margin:72px}
+#trialFeedback.success{color:var(--mint)}
+#sheet .inviteView .primary{margin:14px 0 0;width:100%;min-height:48px;font-size:16px}
+#sheet .trialFoot{font-size:13px;color:var(--dim);margin:10px 0 2px;line-height:1.6}
+.trialPeriod{margin:15px 0 4px;padding:14px 0;border-block:1px solid var(--line);background:linear-gradient(90deg,#0c242150,transparent)}
+.trialPeriod small{font-size:13px;color:#a5b9bd}
+.trialPeriod b{display:block;font-size:clamp(23px,7vw,30px);font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--mint);margin-top:3px}
+.trialPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trialPair button{border-bottom:1px solid var(--line);font-size:14px}
+#sheet .inviteView .row{min-height:42px;font-size:14px}
+#sheet .inviteView .row small{font-size:13px;max-width:72%;font-variant-numeric:tabular-nums}
+/* Access mode switch, kept above the fold alongside the trial clock. */
+#sheet .inviteView .modeSwitch{
+ display:flex;align-items:center;justify-content:space-between;width:100%;
+ min-height:48px;gap:8px;padding:6px 0;margin:0 0 5px;
+ font-size:16px;font-weight:600;color:var(--mint);
+ border-bottom:1px solid #3a7068;text-align:left;
+}
+#sheet .modeSwitch svg{flex:none}
+
+#sheet .inviteView .trialPeriod{border-bottom:0;margin-bottom:0;padding-bottom:7px}
+#sheet .inviteView .trialFoot{font-variant-numeric:tabular-nums}
+#sheet .inviteView #returnOption{margin-bottom:10px}
+#sheet .trialHero h2{font-size:clamp(18px,5.2vw,22px);overflow-wrap:anywhere}
+#sheet .trialHero svg{flex:none}
+@media(max-width:355px){
+ #sheet .inviteView .row small{font-size:12px}
+ #sheet .inviteView .row{gap:5px;font-size:13px}
+ #sheet .inviteView .modeSwitch{font-size:15px}
+ #sheet .trialHero{gap:7px}
+}
+
+#sheet .firstKeyOptions{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin:0 0 6px}
+#sheet .firstKeyOptions small{font-size:13px;color:var(--dim);line-height:1.6}
+#sheet .firstKeyOptions .link{font-size:14px;min-height:44px;padding:0;margin-left:auto}
+@media(max-width:360px){#sheet .inviteView #aiKey{font-size:16px}}
+
+#sheet .modelForm,#sheet .inviteView{min-width:0;overflow-wrap:anywhere}
+#sheet .modelForm .serviceTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sheet .modelForm .dbField input{width:100%;box-sizing:border-box}
+#accessPanel[aria-busy=true] #trialFeedback{color:var(--dim)}
+@media(max-width:360px){#sheet .modelForm .serviceTabs button{padding-inline:2px}}

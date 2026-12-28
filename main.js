@@ -11,6 +11,7 @@ const sw=(a,t,on)=>btn(a,t+'<i class="switch '+(on?'y':'')+'"></i>','row','role=
 const head=(t,back='home',r='<small>本机</small>')=>'<header>'+btn(back,icon('back',16)+'返回')+'<b>'+t+'</b>'+r+'</header>'
 const page=(t,body,back='home',foot='',step=0)=>{app.innerHTML=head(t,back,step?'<small>'+step+' / 4</small>':undefined)+(step?'<div class="line"><i style="width:'+25*step+'%"></i></div>':'')+'<div class="scroll"><div class="body">'+body+'</div></div>'+(foot?'<footer>'+foot+'</footer>':'')}
 function popup(t,html,back='close'){
+ if(attempt?.panel)cancelAttempt()
  releaseAudio();sheet.innerHTML=sheetHeader(t,back)+html+'<div id="hint" role="status"></div>'
  sheet.setAttribute('aria-labelledby','sheetTitle');if(!sheet.open)sheet.showModal();$('sheetTitle').focus({preventScroll:true});sheet.scrollTop=0
 }
@@ -107,7 +108,7 @@ Object.assign(actions,{
  begin:()=>{if(s.match)return confirmReplace('fresh');go('fresh')},
 fresh:startRound,recent:()=>{studyIntent=false;go('pick:'+s.recent)},
  continue:()=>{setup=false;screenName='play';liveView()},review:()=>historyList(),
- settings:()=>{screenName='settings';page('设置',row('network','网络与连接',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('guide','开局指南','报点、AI 与语音','book'))}
+ settings:()=>{screenName='settings';page('设置',row('cloudAPI','邀请码或 API Key',esc(aiStatus()),'net')+row('audio','语音与音频',audioSummary(),'live')+row('display','显示与交互',s.style?'详细':'极简','display')+row('ai','AI 与战术',esc(aiStatus()),'map')+row('privacy','隐私与数据','','lock')+row('about','系统与关于','','info')+row('guide','开局指南','报点、AI 与语音','book'))}
 })
 function confirmReplace(a){popup('本局仍在进行','<p>继续会把本局存入历史复盘，然后开始新对局。</p>'+btn(a,'结束本局并继续','primary')+btn('close','保留本局','fill'))}
 function display(){popup('显示与交互','<div class="displayChoices">'+group('报点样式')+seg('style',['极简','详细'],s.style)+group('标记容量')+seg('limit',['轻量档（4 个）','标准档（8 个）'],s.limit)+sw('risk','危险区域',s.risk)+group('报点显示时间')+seg('ttl',periodLabels,s.ttl,'seg durations')+'</div>'+'<p>六图按已知通路估算危险范围，缺少通路时仅提示报点附近。颜色不代表真实轨迹。满额移除最早标记，历史保留。</p>')}
@@ -146,7 +147,7 @@ Object.assign(actions,{
  continue:()=>{s.parked=false;save();screenName='play';liveView()},
  network:explainConnection,
  audio:openMicrophone,
- privacy:()=>popup('隐私与数据',info('保存位置','当前浏览器')+info('已归档',s.archive.length+' 局')+'<p>清理浏览器网站数据会丢失本机记录，连接后会向所选战术服务发送本局相关信息，短音频仅发给所选语音服务。系统听写由浏览器提供，可能联网。授权仅保留到刷新或关闭。</p>'+btn('clearAsk','清空历史复盘','warn fill')),
+ privacy:()=>popup('隐私与数据',info('保存位置','当前浏览器')+info('已归档',s.archive.length+' 局')+'<p>清理浏览器网站数据会丢失本机记录，连接后会向所选战术服务发送本局相关信息，短音频仅发给所选语音服务。系统听写由浏览器提供，可能联网。个人密钥仅本页有效。邀请码的设备标识和会话授权保存在当前浏览器，退出体验会清除授权。清除网站数据可能导致无法恢复原绑定。</p>'+btn('clearAsk','清空历史复盘','warn fill')),
  clearAsk:()=>popup('清空所有历史复盘？','<p>当前对局会保留。删除后无法恢复。</p>'+btn('close','取消','primary')+btn('clearArchive','确认清空','warn fill')),
  clearArchive:()=>{s.archive=[];reviewRound=null;save();note('已清空历史复盘')},
  about:()=>popup('系统与关于',info('手机版','战术助手 2.5')+info('业务基线','18667')+'<p>本地规则负责即时落图和人数估算。连接模型后自动结合报点分析行动。危险区域仅为推测。</p>'),
@@ -155,7 +156,7 @@ Object.assign(actions,{
  per:i=>popup(maps[i].name,seg('setPer'+i,goals,s.per[i]),'ai')
 })
 function ai(){
- popup('AI 与战术',row('cloudAPI','战术模型',esc(aiStatus()),'net')+info('战术建议',hasAI()?'已开启自动分析':'本地规则 · 未接入 AI')+group('通用策略')+seg('defaultGoal',goals,s.goal)+sw('byMap','按地图设置',s.byMap)+(s.byMap?maps.map((m,i)=>row('per:'+i,m.name,goals[s.per[i]])).join(''):'')+'<p>偏好用于新局，局中切换只影响当前对局。</p>')
+ popup('AI 与战术',row('cloudAPI','战术模型',esc(modelStatus()),'net')+info('战术建议',hasAI()?'已开启自动分析':'本地规则 · 未接入 AI')+group('通用策略')+seg('defaultGoal',goals,s.goal)+sw('byMap','按地图设置',s.byMap)+(s.byMap?maps.map((m,i)=>row('per:'+i,m.name,goals[s.per[i]])).join(''):'')+'<p>偏好用于新局，局中切换只影响当前对局。</p>')
 }
 function fitKeyboard(){
  const vv=window.visualViewport
@@ -1000,7 +1001,7 @@ function parseReport(t){
 }
 function logEvent(manual,text=manualText(manual)){
  const r=s.match
- if(/sk-[a-z0-9_-]{12,}|密钥|验证码|密码[:：]/i.test(text))return note('请勿输入密钥')
+ if(/sk-[a-z0-9_-]{12,}|WM-[a-z0-9_-]+|\b[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}\b|密钥|验证码|密码[:：]/i.test(text))return note('请勿输入密钥')
  const question=!manual&&hasAI()&&/[?？]|下一步怎么|怎么走|往哪走|接下来怎么|该去哪/.test(text)
  const e={...manual,manual,text,question,t:Math.max(Date.now(),(r.events.at(-1)?.t||r.created)+1)}
  r.events.push(e)
@@ -1040,7 +1041,7 @@ function controls(){
  app.innerHTML='<div class="col oled">'+head('对局控制','backGame','<time id="ctimer">'+duration(Date.now()-r.created)+'</time>')+
  '<div class="scroll" id="manage"><div class="controlGrid">'+
  '<div class="mission"><img alt="" src="'+m.preview+'"><div class="context"><div class="brow">'+listenButton()+'</div><h2>'+m.name+'</h2><div>'+r.mode+'　·　我方 '+r.members+' 人　·　'+goals[r.goal]+'</div></div></div>'+
- '<div class="controlRows">'+row('display','显示与交互',s.style?'详细':'极简','display')+row('audio','收音设置',audioSummary(),'live')+row('network','连接诊断',esc(aiStatus()),'net')+
+ '<div class="controlRows">'+row('display','显示与交互',s.style?'详细':'极简','display')+row('audio','收音设置',audioSummary(),'live')+row('network','邀请码或 API Key',esc(aiStatus()),'net')+
  row('listenMenu','语音报点',listenLabel(),'mic')+row('switch','换地图或调整难度','','map')+row('home','保留对局，返回首页','','history')+'</div></div></div>'+
  roundFooter()+'</div>'
  $('manage').scrollTop=top
@@ -1831,7 +1832,7 @@ function renderListenOptions(){
  box.innerHTML=(l.wanted?info('识别引擎',engineLabel()):row('chooseASR','语音识别',engineLabel(),'mic'))+info('本局监听',l.phase==='off'?'未开启':listenLabel())+
  (issue||l.why?'<p class="warn">'+esc(issue||l.why)+'</p>':'')+
    '<p>整局监听，停顿后自动报点。误报可在历史撤回。'+(hasAI()?'对话文字会提交至所选模型 分析并记入本局。':'只记录命中的报点。')+'</p>'+
- '<p>'+(usesASR()?'语音分段发送至 '+esc(speechClient()?.host||engineLabel())+'，按账户计费。':'浏览器可能会将语音发送到其识别服务。')+'切到后台暂停，返回时尝试恢复，退出即停。</p>'+
+ '<p>'+(usesASR()?'语音分段发送至 '+esc(speechClient()?.host||engineLabel())+(speechClient()?.invite?'，由项目账户承担用量。':'，按账户计费。'):'浏览器可能会将语音发送到其识别服务。')+'切到后台暂停，返回时尝试恢复，退出即停。</p>'+
  (l.wanted?btn('pauseListening','暂停监听','primary'):issue?'':btn('startListening',l.phase==='off'?'开启整局监听':l.phase==='failed'?'重试监听':'继续监听','primary'))+
  (l.phase!=='off'?btn('stopListening','停止本局监听','fill warn'):'')+
  (!l.wanted?btn('audio','测试麦克风','fill link'):'')
@@ -1941,7 +1942,7 @@ function receiveSpeech(text,id,capturedAt=Date.now()){
  const lines=text.split(/[。！!；;\n]+/).map(x=>x.trim()).filter(Boolean)
  const accepted=[]
  for(const raw of lines){
-   if(raw.length>180||/sk-[a-z0-9_-]{12,}|密钥|密码|验证码|^(?:上把|上局|上一[把局]|如果|假设|比如|举个例子|测试一下)/i.test(raw))continue
+   if(raw.length>180||/sk-[a-z0-9_-]{12,}|WM-[a-z0-9_-]+|\b[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}\b|密钥|密码|验证码|^(?:上把|上局|上一[把局]|如果|假设|比如|举个例子|测试一下)/i.test(raw))continue
    // 呢 may close a first-person statement. Explicit questions always win.
    const statusParticle=/^(?:我|咱|全队).+(?:这儿|这里|这边|里面|里头|楼上|楼下|那儿)呢$/.test(raw)
    const question=(!statusParticle&&raw.endsWith('呢'))||/[?？]|(?:吗|是不是|有没有|要不要|为什么|怎么回事)$|下一步怎么|怎么走|往哪走|还剩多少|多少人了|接下来怎么|该去哪/.test(raw)
@@ -2013,8 +2014,8 @@ actions.continue=()=>{
  }
 }
 
-// The public site never imports a machine credential. Capability lasts for this page only.
-const cloud={client:null,phase:'off',epoch:0,turn:0,count:0,units:0,problem:'',pending:null,reply:null,timer:null,job:null}
+// Personal keys live in memory only. Invite sessions are verified by the project service.
+const cloud={client:null,phase:'off',turn:0,count:0,units:0,problem:'',pending:null,reply:null,timer:null,job:null}
 const hasAI=()=>!!cloud.client
 const usesASR=()=>engineId()!=='browser'
 const aiStatus=()=>cloud.phase==='checking'?'连接中…':cloud.phase==='error'?cloud.problem:hasAI()?(navigator.onLine?'已连接':'网络离线'):'未连接'
@@ -2028,14 +2029,211 @@ function syncStatus(){
  else if(screenName==='settings'||screenName==='controls')redraw()
  else if(screenName==='home'||screenName==='welcome')home(screenName==='welcome')
 }
-function apiDialog(){
- popup('连接模型',info('连接状态','<span id="apiState" role="status">'+esc(aiStatus())+'</span>')+
- (hasAI()?info('战术模型',esc(cloud.client.model))+info('服务地址',esc(cloud.client.host))+info('本页已用',cloud.count+' 次 · '+cloud.units+' tokens')+
- speechHint()+row('chooseASR','语音识别',engineLabel(),'mic')+
- btn('retryAPI','重新检查连接','primary','data-keep')+btn('unlink','断开并更换模型','fill warn'):
- modelFields()+btn('linkAPI','检查并连接','primary','data-keep')))
- showDestination('ai')
+// Configured only in a deployment candidate. No fallback origin.
+const INVITE_BASE='https://wingman-invite.wingman-mobile-339a17.workers.dev'
+function inviteEndpoint(){
+ if(!INVITE_BASE)return ''
+ try{
+   const u=new URL(INVITE_BASE)
+   return u.protocol==='https:'&&!u.search&&!u.hash&&!u.username&&!u.password&&
+     !INVITE_BASE.endsWith('/')&&u.origin+u.pathname.replace(/\/$/,'')===INVITE_BASE?INVITE_BASE:''
+ }catch{return ''}
 }
+const inviteURL=inviteEndpoint()
+const inviteDeviceKey='wingman.invite.device.v1',inviteSessionKey='wingman.invite.session.v1:'+inviteURL
+function deviceBinding(){
+ try{
+   let value=localStorage.getItem(inviteDeviceKey)
+   if(!value){
+     value=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
+     localStorage.setItem(inviteDeviceKey,value)
+   }
+   if(/^[a-f0-9]{64}$/.test(value)&&localStorage.getItem(inviteDeviceKey)===value)return value
+ }catch{}
+ throw Error('无法保存设备绑定，请允许本站使用本机存储。')
+}
+function savedInvite(){
+ if(!inviteURL)return ''
+ try{return localStorage.getItem(inviteSessionKey)||''}catch{return ''}
+}
+function forgetInvite(token){
+ try{if(token&&savedInvite()===token)localStorage.removeItem(inviteSessionKey)}catch{}
+ return !token||savedInvite()!==token
+}
+function inviteFailure(status,error){
+ const fatal=[400,401,403,410].includes(status)
+ const message=status===410?'邀请码已过期':status===429?'请求过于频繁':status===503?'体验服务暂不可用':
+  fatal?(error==='bound'?'邀请码已绑定其他设备':error==='revoked'?'邀请码已停用':'邀请码或授权无效'):'体验服务连接失败'
+ return Object.assign(Error(message),{fatal,retry:!fatal})
+}
+async function invitePost(path,payload,token,signal){
+ if(!inviteURL)throw Error('邀请码服务未开放，请先使用个人 API Key。')
+ const headers={},activate=path==='activate',audio=path==='asr'
+ if(activate){
+   if(!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}$/.test(payload.code)||token)throw Error('请检查邀请码格式。')
+ }else{
+   if(!['status','chat','asr'].includes(path)||!token)throw Error('请重新输入邀请码。')
+   headers.Authorization='Bearer '+token
+ }
+ if(payload!==undefined)headers['Content-Type']=audio?'audio/wav':'application/json'
+ const ctrl=new AbortController(),abort=()=>ctrl.abort()
+ if(signal?.aborted)throw Error('已取消')
+ signal?.addEventListener('abort',abort,{once:true})
+ const timer=setTimeout(abort,22000)
+ try{
+   const response=await fetch(inviteURL+'/'+path,{method:'POST',headers,body:audio?payload:JSON.stringify(payload),
+     credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:ctrl.signal})
+   const data=await response.json().catch(()=>null)
+   if(!response.ok)throw inviteFailure(response.status,data?.error)
+   if(!data||typeof data!=='object')throw Error('体验服务返回异常')
+   return data
+ }catch(e){
+   if(e.fatal!==undefined)throw e
+   throw Object.assign(Error(ctrl.signal.aborted?'请求超时':'体验服务连接失败'),{retry:true})
+ }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
+}
+function inviteSession(data){
+ const {activatedAt,expiresAt,now,token,model}=data
+ if(![activatedAt,expiresAt,now].every(Number.isSafeInteger)||activatedAt<=0||activatedAt>now||expiresAt>8640000000000000||
+    typeof token!=='string'||!/^[!-~]{1,8192}$/.test(token)||typeof model!=='string'||!model.trim())throw Error('体验服务返回异常')
+ if(expiresAt<=now)throw inviteFailure(410)
+ return {activatedAt,expiresAt,token,model,now,received:Date.now(),tick:performance.now()}
+}
+function left(t){
+ return t.expiresAt-t.now-Math.max(0,performance.now()-t.tick,Date.now()-t.received)
+}
+function remaining(t){
+ const n=Math.max(0,Math.ceil(left(t)/1000)),pad=x=>String(x).padStart(2,'0')
+ return Math.floor(n/86400)+' 天 '+pad(Math.floor(n/3600)%24)+':'+pad(Math.floor(n/60)%60)+':'+pad(n%60)
+}
+function localDate(t){
+ const d=new Date(t),pad=n=>String(n).padStart(2,'0')
+ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())
+}
+let invite=null,accessOrigin='direct',attempt=null,inviteProblem=''
+const usingInvite=()=>!!cloud.client?.invite
+const modelStatus=()=>usingInvite()?'使用邀请码中':aiStatus()
+function rememberInvite(session){
+ try{
+   localStorage.setItem(inviteSessionKey,session.token)
+   if(savedInvite()===session.token)return
+ }catch{}
+ throw Error('无法保存授权，请允许本站使用本机存储后用原码重试。')
+}
+function inviteClient(t){
+ const pending=new Set()
+ let closed=false
+ async function request(path,payload,signal){
+   if(closed||signal?.aborted)throw Error('已取消')
+   const ctrl=new AbortController(),abort=()=>ctrl.abort()
+   pending.add(ctrl)
+   signal?.addEventListener('abort',abort,{once:true})
+   try{
+     if(left(t)<=0)throw inviteFailure(410)
+     const data=await invitePost(path,payload,t.token,ctrl.signal)
+     if(left(t)<=0)throw inviteFailure(410)
+     return data
+   }catch(e){
+     if(!closed&&e.fatal&&invite===t)expireInvite(e.message)
+     throw e
+   }finally{pending.delete(ctrl);signal?.removeEventListener('abort',abort)}
+ }
+ return {invite:true,model:t.model,host:new URL(inviteURL).host,voice:'模型配套语音',verified:false,
+   close(){closed=true;for(const c of pending)c.abort()},
+   complete(input,signal){return request('chat',{input},signal)},
+   async transcribe(wav,signal){
+     const data=await request('asr',new Blob([wav],{type:'audio/wav'}),signal)
+     if(typeof data.text!=='string')throw Error('语音返回异常')
+     const text=data.text.trim().slice(0,600)
+     if(text)this.verified=true
+     return text
+   }
+ }
+}
+function accessBody(html){
+ const body='<section class="inviteView" id="accessPanel">'+html+'</section>'
+ if(accessOrigin==='guide')wizard(1,body)
+ else popup('连接模型',body)
+}
+const accessFeedback='<div id="trialFeedback" role="status" tabindex="-1"></div>'
+const connectionStatus=()=>info('连接状态','<span id="apiState" role="status">'+esc(aiStatus())+'</span>')
+function apiDialog(origin='direct'){
+ accessOrigin=origin
+ if(hasAI())showAccess()
+ else showEntry(inviteProblem)
+}
+function bindEntry(){
+ const field=$('aiKey')
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat&&!e.isComposing){e.preventDefault();link()}}
+ field.oninput=()=>{
+   $('trialFeedback').textContent=''
+   field.removeAttribute('aria-invalid')
+   $('trialSubmit').textContent=field.dataset.mode==='either'?'激活或连接':'检查并连接'
+ }
+}
+function showEntry(message=''){
+ cancelAttempt()
+ const label='邀请码或 DeepSeek API Key',connected=hasAI()
+ accessBody('<div class="trialHero">'+icon('net',23)+'<h2>解锁战术与语音</h2></div>'+
+ '<p class="trialText">'+(inviteURL?'10 位邀请码，首次激活后可体验 <b>7 天</b>。绑定当前浏览器，重复输入不延长有效期。':'邀请码服务未开放，仍可使用个人 API Key。')+'</p>'+
+ '<label for="aiKey" class="trialLabel">'+label+'</label>'+
+ '<input type="password" id="aiKey" data-mode="either" placeholder="'+label+'" maxlength="512" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="trialFeedback">'+
+ accessFeedback+'<div class="firstKeyOptions"><small>个人 Key 仅本页有效</small>'+btn('otherModel','使用其他模型','link','data-keep')+'</div>'+
+ btn('linkAPI','激活或连接','primary','data-keep id="trialSubmit"')+
+ (!connected&&savedInvite()?btn('restoreInvite','重试恢复邀请码','modeSwitch','data-keep')+btn('unlink','退出体验','fill warn','data-keep'):'')+
+ '<p class="trialFoot">'+(inviteURL?'邀请码由项目账户付费。本机保留设备标识和登录授权，不保存原码。':'')+
+ '个人 Key 直连所选服务，按个人账户计费。联网分析会发送本局信息，开启语音后短音频发往选定的识别服务。</p>'+
+ (connected?btn('returnAccess','取消切换','fill link','data-keep'):accessOrigin==='guide'?btn('guideMic','暂不连接，先用本地功能','fill link'):btn('close','暂不连接','fill link')))
+ bindEntry()
+ $('trialFeedback').textContent=message
+}
+function openModel(tab='default'){
+ cancelAttempt()
+ modelMode=tab==='other'?'custom':'flash'
+ const switching=hasAI(),back=switching?'returnAccess':'returnEntry'
+ popup('连接模型','<section id="accessPanel" class="modelForm">'+connectionStatus()+
+ '<p class="trialText" id="modelIntro">'+(usingInvite()?'连接成功前继续使用邀请码，原到期时间不变。':switching?'连接成功前保留当前连接。':'无需邀请码，个人 Key 仅本页有效。')+'</p>'+
+ modelFields()+accessFeedback+
+ btn('linkAPI','检查并连接','primary','data-keep id="trialSubmit"')+
+ btn(back,switching?'取消切换':'取消','fill link','data-keep')+'</section>',back)
+ showDestination('ai')
+ bindEntry()
+}
+function returnOption(){
+ if(!invite&&!savedInvite())return btn('switchInvite','切换到邀请码 '+icon('right',16),'modeSwitch','data-keep')
+ return btn('restoreInvite','切回原邀请码 '+icon('right',16),'modeSwitch','data-keep')+
+ '<p class="trialFoot">'+(invite?'原邀请码有效至 '+localDate(invite.expiresAt)+'。':'')+'刷新后会尝试恢复原邀请码。</p>'
+}
+function showAccess(title=''){
+ cancelAttempt()
+ if(!hasAI())return showEntry(inviteProblem)
+ const personal=!usingInvite()
+ const choice=accessOrigin==='guide'?btn('guideMic','下一步 · 设置语音 '+icon('right',16),'primary'):
+ screenName==='prep'?btn('close','返回局前准备','primary'):
+ screenName==='play'?btn('close','返回对局','primary'):
+ screenName==='controls'?btn('backGame','返回对局','primary'):
+ screenName==='settings'?btn('close','返回设置','primary'):
+ btn(s.match?'continue':'try',icon('play',17)+(s.match?'继续对局':'开始对局'),'primary')
+ accessBody('<div class="trialHero">'+icon('net',23)+'<h2>'+(title||(personal?'个人 Key 已连接':'体验进行中'))+'</h2></div>'+
+ (personal?'<p class="trialText">当前使用<b>个人 API Key</b>，刷新即清除。</p>'+
+   '<div id="returnOption">'+returnOption()+'</div>':
+   '<div class="trialPeriod"><small>剩余时间</small><b id="trialLeft">'+remaining(invite)+'</b></div>'+
+   btn('switchKey','切换到我的 API Key '+icon('right',16),'modeSwitch','data-keep')+
+   info('首次激活',localDate(invite.activatedAt))+info('到期时间',localDate(invite.expiresAt))+
+   '<p class="trialFoot">体验用量由项目账户承担。切换或退出不会延长有效期。</p>')+
+ connectionStatus()+info('战术模型',esc(cloud.client.model))+info('服务地址',esc(cloud.client.host))+
+ info('本页已用',cloud.count+' 次 · '+cloud.units+' tokens')+speechHint()+row('chooseASR','语音识别',engineLabel(),'mic')+
+ accessFeedback+choice+btn('retryAPI','重新检查连接','fill link','data-keep')+
+ '<div class="trialPair">'+btn(personal?'switchKey':'switchInvite',personal?'更换个人 Key':'更换邀请码','link','data-keep')+
+ btn('unlink',personal?'断开连接':'退出体验','warn','data-keep')+'</div>')
+}
+function accessError(message){
+ const el=$('trialFeedback')
+ if(!el||!sheet.open)return
+ el.textContent=message+(hasAI()?' 当前连接已保留。':'')
+ el.scrollIntoView({block:'nearest'})
+}
+
 function engineLabel(){return engineId()==='doubao'?(extraVoice?.label||'其他语音识别 API'):usesASR()?voiceName():Recognition?'系统听写':'键盘听写'}
 function chooseASR(){
  if(listening.wanted)return listenMenu()
@@ -2044,16 +2242,16 @@ function chooseASR(){
  (hasAI()&&!readyVoice()&&!extraVoice?speechHint():'<p>说完一句稍停，自动报点。短音频只发给选中的语音服务，暂停后可切换。</p>')+
  (extraVoice?row('configDB','管理语音授权',extraVoice.label,'net'):'')+
  systemOption('useEngine')+
- row('cloudAPI','战术模型',esc(aiStatus()),'net'))
+ row('cloudAPI','战术模型',esc(modelStatus()),'net'))
 }
-function explainConnection(){
- popup('网络与连接',info('浏览器网络',navigator.onLine?'网络可用':'离线')+row('cloudAPI','战术模型',esc(aiStatus()),'net')+row('audio','收音设置',engineLabel(),'mic')+'<p>本地规则可直接标点、估算人数。联网分析会结合本局报点和目标，给出行动、继续条件和退路。</p>')
-}
+function explainConnection(){apiDialog()}
 function httpProblem(n){
  return ({401:'密钥未通过',402:'余额不足',403:'授权受限',429:'请求过于频繁'})[n]||'服务异常 '+n
 }
 function makeClient(key,spec=null){
  const base=spec?.base||'https://api.deepseek.com/'
+ if(inviteURL&&new URL(base).origin===new URL(inviteURL).origin)throw Error('个人密钥不能发送至邀请码服务')
+ if(/^WM-/i.test(key)||/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}$/.test(key.toUpperCase()))throw Error('请在邀请码入口输入邀请码')
  const custom=!!spec
  if(custom?!/^[\x21-\x7e]{8,512}$/.test(key):!/^sk-[a-zA-Z0-9_-]{12,240}$/.test(key))throw Error('请检查密钥格式')
  const pending=new Set()
@@ -2075,8 +2273,8 @@ function makeClient(key,spec=null){
    }finally{pending.delete(controller);clearTimeout(timeout);signal?.removeEventListener('abort',abort)}
  }
  return {custom,host:new URL(base).host,verified:false,close(){key='';for(const c of pending)c.abort()},
- async check(){
-   const data=await request('models')
+ async check(signal){
+   const data=await request('models',undefined,signal)
    if(!Array.isArray(data.data))throw Error('未取得模型列表')
    const list=data.data.map(m=>m?.id).filter(id=>typeof id==='string')
    if(custom){
@@ -2108,49 +2306,164 @@ function cancelAnalysis(){
  clearTimeout(cloud.timer);cloud.job?.abort()
  cloud.turn++;cloud.pending=null;cloud.reply=null;cloud.job=null
 }
-function unlink(silent=false){
+function cancelAttempt(){
+ const p=attempt
+ if(!p)return
+ attempt=null
+ p.controller.abort()
+ if(p.candidate&&p.candidate!==cloud.client)p.candidate.close()
+ if(p.panel)busyAccess(p.panel,false)
+}
+function busyAccess(panel,busy){
+ for(const field of panel.querySelectorAll('input'))field.readOnly=busy
+ for(const b of panel.querySelectorAll('[data-a="linkAPI"],[data-a="retryAPI"],[data-a="restoreInvite"]'))b.disabled=busy
+ panel.setAttribute('aria-busy',String(busy))
+ const feedback=panel.querySelector('#trialFeedback')
+ if(feedback)feedback.textContent=busy?'正在检查连接…':''
+}
+function detachClient(){
+ if(engineId()==='deepseek'&&listening.wanted)stopListening()
  if(armedEngine==='deepseek')armedEngine=''
  cancelAnalysis()
- if(engineId()==='deepseek'&&listening.wanted)stopListening()
- cloud.epoch++;cloud.client?.close();cloud.client=null;cloud.phase='off';cloud.problem=''
- if(!silent){syncStatus();apiDialog()}
+ cloud.client?.close()
+ cloud.client=null;cloud.phase='off';cloud.problem='';cloud.count=cloud.units=0
 }
-async function link(retry=false){
- if(cloud.phase==='checking')return
- let client,epoch=++cloud.epoch
- const field=$('aiKey')
- const modal=$('apiState')
- try{
-   const spec=!retry&&modelMode==='custom'?readProvider('ai'):null
-   if(spec){modelDraft.base=spec.base;modelDraft.model=spec.model}
-   client=retry?cloud.client:makeClient(field.value.trim(),spec)
-   if(field)field.value=''
-   cloud.phase='checking';syncStatus()
-   if($('walk1')){
-     const b=sheet.querySelector('[data-a="linkAPI"],[data-a="retryAPI"]')
-     if(b){b.textContent='检查中…';b.disabled=true}
-     if($('skipApi'))$('skipApi').disabled=true
+function expireInvite(message){
+ const active=usingInvite()
+ if(invite)forgetInvite(invite.token)
+ invite=null;inviteProblem=message
+ if(active){detachClient();syncStatus()}
+ if(!sheet.open||!$('accessPanel')){
+   if(active)note(message+'，已切换至本地建议。')
+   return
+ }
+ if($('returnOption'))$('returnOption').innerHTML=returnOption()
+ if(active){
+   if($('modelIntro'))$('modelIntro').textContent='无需邀请码，个人 Key 仅本页有效。'
+   if($('trialLeft'))showEntry(message)
+   else accessError(message)
+ }
+}
+function checkTrial(){
+ if(!invite)return
+ if(left(invite)<=0)return expireInvite('邀请码已过期')
+ if(usingInvite()&&sheet.open&&$('trialLeft'))$('trialLeft').textContent=remaining(invite)
+}
+function unlink(silent=false){
+ cancelAttempt()
+ const token=invite?.token||savedInvite()
+ detachClient()
+ invite=null;inviteProblem=''
+ if(silent)return
+ if(!forgetInvite(token))inviteProblem='无法清除本机授权，请检查浏览器存储设置。'
+ syncStatus();showEntry(inviteProblem)
+}
+function useClient(client){
+ const previous=cloud.client
+ if(previous!==client){
+   // Stop the old capture before switching services. Never forward queued audio.
+   const resume=engineId()==='deepseek'&&listening.wanted&&activeRound()
+   const armed=armedEngine==='deepseek'
+   detachClient()
+   cloud.client=client
+   if(!(engineId()==='doubao'&&extraVoice)&&!listening.wanted&&!armedEngine){
+     if(client.voice)chooseLinked()
+     else{s.recognizer=extraVoice?'doubao':'browser';save()}
    }
-   await client.check()
-   if(epoch!==cloud.epoch){client.close();return}
-   cloud.client=client;cloud.phase='ok';cloud.problem=''
-   if(!retry){
-     cloud.count=cloud.units=0
-     if(!listening.wanted&&!armedEngine&&!(engineId()==='doubao'&&extraVoice)){
-       if(client.voice)chooseLinked()
-       else {s.recognizer=extraVoice?'doubao':'browser';save()}
+   if(armed&&client.voice)armedEngine='deepseek'
+   if(resume&&client.voice&&s.match){
+     listening.id=s.match.id;listening.wanted=true
+     if(document.hidden)phase('hidden')
+     else launchListening()
+   }
+ }
+ cloud.phase='ok';cloud.problem=''
+ syncStatus()
+ if(s.match&&!s.parked&&engineLoaded)queueAnalysis()
+}
+async function link(mode='submit'){
+ if(attempt)return
+ const auto=mode==='auto',retry=mode==='retry',restore=auto||mode==='restore'||(retry&&usingInvite())
+ const panel=auto?null:$('accessPanel')
+ if(!auto&&(!panel||!sheet.open))return
+ const field=mode==='submit'?$('aiKey'):null
+ const token=restore?(invite?.token||savedInvite()):''
+ const p=attempt={panel,controller:new AbortController(),candidate:null}
+ const signal=p.controller.signal
+ const current=()=>attempt===p&&(!panel||sheet.open&&panel===$('accessPanel'))
+ if(panel)busyAccess(panel,true)
+ let session=null,activation=false
+ try{
+   if(restore){
+     if(!token)throw Error('请重新输入邀请码。')
+     session=inviteSession(await invitePost('status',undefined,token,signal))
+   }else if(retry){
+     if(!cloud.client)throw Error('请重新连接模型。')
+     p.candidate=cloud.client
+     await p.candidate.check(signal)
+   }else{
+     const value=field.value.trim(),common=field.dataset.mode==='either'
+     if(!value)throw Error(common?'请输入邀请码或 DeepSeek API Key。':'请输入 API Key。')
+     if(common&&!/^sk-/i.test(value)){
+       activation=true
+       if(!inviteURL)throw Error('邀请码服务未开放，请使用个人 API Key。')
+       if(!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}$/.test(value.toUpperCase()))throw Error('请检查邀请码格式。')
+       session=inviteSession(await invitePost('activate',{code:value.toUpperCase(),device:deviceBinding()},'',signal))
+     }else{
+       const spec=!common&&modelMode==='custom'?readProvider('ai'):null
+       if(spec){modelDraft.base=spec.base;modelDraft.model=spec.model}
+       p.candidate=makeClient(value,spec)
+       await p.candidate.check(signal)
      }
    }
-   if(s.match&&!s.parked)queueAnalysis()
- }catch(err){
-   if(epoch!==cloud.epoch)return
-   if(!retry)client?.close()
-   cloud.phase='error';cloud.problem=err.message
- }
- syncStatus()
- if(sheet.open&&modal===$('apiState'))$('walk1')?guideAPI():apiDialog()
+   if(!current())return
+   if(session){
+     if(restore&&savedInvite()!==token)throw Error('授权已变更，请重新连接。')
+     rememberInvite(session)
+     invite=session;inviteProblem=''
+     p.candidate=inviteClient(session)
+   }
+   if(field)field.value=''
+   attempt=null
+   useClient(p.candidate)
+   if(panel)showAccess(activation?'激活成功':restore?'已恢复体验':'连接成功')
+ }catch(e){
+   if(!current())return
+   const message=e.message||'连接失败，请重试。'
+   cancelAttempt()
+   if(restore&&e.fatal){
+     forgetInvite(token)
+     if(invite?.token===token)expireInvite(message)
+   }
+   if(auto||restore&&!hasAI())inviteProblem=message
+   if(auto){
+     if(!hasAI()){cloud.phase='error';cloud.problem=message;syncStatus()}
+     return
+   }
+   if(retry&&hasAI()){cloud.phase='error';cloud.problem=message;syncStatus()}
+   if(field){
+     const transient=e.retry||/网络|超时|频繁|服务异常/.test(message)
+     if(!transient)field.value=''
+     field.setAttribute('aria-invalid',String(!transient))
+     $('trialSubmit').textContent=transient?'重试':field.dataset.mode==='either'?'激活或连接':'检查并连接'
+   }
+   if(restore&&!hasAI())showEntry(message)
+   else accessError(message)
+ }finally{if(attempt===p)cancelAttempt()}
 }
-Object.assign(actions,{cloudAPI:apiDialog,network:explainConnection,linkAPI:()=>link(),retryAPI:()=>link(true),unlink:()=>unlink(),chooseASR,
+function resumeInvite(){
+ if(!hasAI()&&!attempt&&!sheet.open&&savedInvite())link('auto')
+}
+function openInviteHash(){
+ if(location.hash!=='#invite')return
+ apiDialog()
+ if(!hasAI()&&savedInvite())link('restore')
+}
+
+Object.assign(actions,{
+ cloudAPI:apiDialog,network:explainConnection,linkAPI:()=>link(),retryAPI:()=>link('retry'),unlink:()=>unlink(),chooseASR,
+ switchInvite:()=>showEntry(),switchKey:()=>openModel(),otherModel:()=>openModel('other'),
+ restoreInvite:()=>link('restore'),returnAccess:()=>showAccess(),returnEntry:()=>apiDialog(accessOrigin),
  useEngine:name=>{
    if(listening.wanted)return listenMenu()
    if(name==='deepseek'&&!readyVoice())return voiceSettings(false)
@@ -2161,8 +2474,18 @@ Object.assign(actions,{cloudAPI:apiDialog,network:explainConnection,linkAPI:()=>
  },
  askAI:()=>{if(!hasAI())return apiDialog();queueAnalysis(true)}
 })
-sheet.addEventListener('close',()=>{if($('aiKey'))$('aiKey').value=''})
-window.addEventListener('pagehide',()=>unlink(true))
+sheet.addEventListener('close',()=>{if(attempt?.panel&&(!sheet.open||attempt.panel!==$('accessPanel')))cancelAttempt()})
+window.addEventListener('storage',e=>{
+ if(e.key!==inviteSessionKey&&e.key!==null)return
+ if(invite&&savedInvite()!==invite.token)expireInvite('本机授权已变更')
+})
+window.addEventListener('hashchange',openInviteHash)
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeInvite()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTrial()})
+window.addEventListener('pagehide',()=>{
+ if(sheet.open&&$('accessPanel'))sheet.close()
+ unlink(true)
+})
 window.addEventListener('pageshow',syncStatus)
 window.addEventListener('online',syncStatus)
 window.addEventListener('offline',()=>{if(hasAI()){cancelAnalysis();cloud.phase='error';cloud.problem='网络离线'}syncStatus()})
@@ -2311,7 +2634,7 @@ function speechHint(){
  if(cloud.client.voice)return '<p class="matchHint">'+(engineId()==='deepseek'?sharedState():'同服务可用')+' · '+esc(cloud.client.voice)+(cloud.client.verified?'。':'。首次语音报点时验证识别权限。')+'</p>'
  return '<p class="matchHint">未发现可自动匹配的语音模型。点「其他语音识别 API」，选择服务并填写它的语音凭据，也可使用系统听写或文字报点。</p>'
 }
-function voiceName(){return cloud.client?.custom?'同服务语音':hasAI()?'DeepSeek 短句':'模型配套语音'}
+function voiceName(){return usingInvite()?'模型配套语音':cloud.client?.custom?'同服务语音':hasAI()?'DeepSeek 短句':'模型配套语音'}
 function sharedState(){return !hasAI()?'先连模型':!cloud.client.voice?'未匹配':cloud.client.verified?'已验证':'已匹配'}
 function readyVoice(){return !!cloud.client?.voice}
 function voiceSettings(guide){
@@ -2323,12 +2646,7 @@ function chooseLinked(){
  armedEngine='';s.recognizer='deepseek';save();refreshStart()
 }
 Object.assign(actions,{
- provider(kind){
-  if(cloud.phase==='checking'||hasAI())return
-  const mode=kind==='other'?'custom':'flash'
-  modelMode=mode;cloud.phase='off';cloud.problem=''
-  $('walk1')?guideAPI():apiDialog()
- },
+ provider:openModel,
  voiceProvider(kind){
   if(listening.wanted||extraVoice)return
   voiceMode=kind==='other'?'custom':'doubao'
@@ -2437,7 +2755,7 @@ function queueAnalysis(immediate=false){
    const job=cloud.job=new AbortController()
    try{
      const input=turnSnapshot(r,turn)
-     if(/sk-[a-zA-Z0-9_-]{12,}|密钥|验证码/.test(JSON.stringify(input)))throw Error('包含敏感内容，已拦截')
+     if(/sk-[a-zA-Z0-9_-]{12,}|WM-[a-zA-Z0-9_-]+|\b[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{10}\b|密钥|验证码/.test(JSON.stringify(input)))throw Error('包含敏感内容，已拦截')
      const data=await client.complete(input,job.signal)
      if(!current())return
      cloud.count++;cloud.units+=Number(data.usage?.total_tokens)||0
@@ -2463,7 +2781,7 @@ function queueAnalysis(immediate=false){
    }catch(error){
      if(!current())return
      cloud.phase='error'
-     cloud.problem=/^(密钥未通过|余额不足|授权受限|请求过于频繁|服务异常 \d+|网络连接失败|请求超时|分析格式异常|报点已过期|建议依据不足|包含敏感内容，已拦截)$/.test(error.message)?error.message:'分析失败'
+     cloud.problem=/^(密钥未通过|余额不足|授权受限|请求过于频繁|体验服务暂不可用|体验服务连接失败|服务异常 \d+|网络连接失败|请求超时|分析格式异常|报点已过期|建议依据不足|包含敏感内容，已拦截)$/.test(error.message)?error.message:'分析失败'
    }finally{
      if(current()){cloud.pending=null;cloud.job=null;syncStatus()}
    }
@@ -2594,7 +2912,7 @@ async function startCloudMic(){
      if(text)receiveSpeech(text,id,time)
      else showCaption('没听清，请再说一次')
    }catch(err){
-     if(current())failListening(engineLabel()+' 中断 · '+(/^(密钥未通过|余额不足|授权受限|请求过于频繁|服务异常 \d+|网络连接失败|请求超时|语音返回异常|豆包识别失败)$/.test(err.message)?err.message:'请重试'))
+     if(current())failListening(engineLabel()+' 中断 · '+(/^(密钥未通过|余额不足|授权受限|请求过于频繁|体验服务暂不可用|体验服务连接失败|服务异常 \d+|网络连接失败|请求超时|语音返回异常|豆包识别失败)$/.test(err.message)?err.message:'请重试'))
    }finally{busy=false;if(current())send()}
  }
  phase('starting')
@@ -2896,18 +3214,7 @@ function wizard(n,body){
  popup(setupOrigin==='prep'?(n===1?'战术 API':'开局语音'):'开局指南','<div class="walk" id="walk'+n+'">'+header+body+back+'</div>')
  sheet.scrollTop=0
 }
-function guideAPI(){
- const ready=hasAI()&&cloud.phase==='ok'&&navigator.onLine
- wizard(1,'<h2>连接战术模型</h2>'+
-   (ready?'<p>已连接。AI 会结合我方动向、敌情和剩余人数推荐下一步行动。</p>':hasAI()?'<p>可重试连接，或先用本地建议。</p>':'<p>选好模型，填入 API Key，点「检查并连接」。也可先用本地建议，局中再点「连接 AI」。</p>')+
-   info('模型连接','<span id="apiState" role="status">'+esc(aiStatus())+'</span>')+
-   (ready?info('战术模型',esc(cloud.client.model))+speechHint():
-     (hasAI()?'':modelFields())+
-    btn(hasAI()?'retryAPI':'linkAPI',cloud.phase==='checking'?'检查中…':'检查并连接','primary','data-keep'+(cloud.phase==='checking'?' disabled':'')))+
-   (ready?btn('guideMic','下一步 · 设置语音 '+icon('right',16),'primary'):
-     btn('guideMic',hasAI()?'继续设置语音':'暂不连接，先用本地功能','fill link','id="skipApi"')))
- showDestination('ai')
-}
+function guideAPI(){apiDialog('guide')}
 function micIssue(){
  return micBlock()||(usesASR()?(!speechClient()?'请先配置'+engineLabel()+'。':!AudioAPI?'当前浏览器不支持实时采音。':''):Recognition?'':'此浏览器不支持系统听写。请选择语音 API，也可用文字报点。')
 }
@@ -2924,7 +3231,7 @@ function guideMic(){
   '<div id="meter" aria-label="麦克风音量" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>'+
   '<p id="micInfo">'+esc(issue||'点下方按钮，选择「允许」，再说一句话看音量条。这里只测音量，不上传声音。')+'</p>'+
   btn('testMic','允许并测试麦克风','fill link',issue?'disabled':'')+'</section>'+
-  '<p class="fine">'+(usesASR()?'开局后短音频发往 '+esc(speechClient()?.host||engineLabel())+'，按账户计费。':'开局后浏览器可能使用在线语音识别。')+'仅本页有效，每局结束即停。</p>'+
+  '<p class="fine">'+(usesASR()?'开局后短音频发往 '+esc(speechClient()?.host||engineLabel())+(speechClient()?.invite?'，由项目账户承担用量。':'，按账户计费。'):'开局后浏览器可能使用在线语音识别。')+'仅本页有效，每局结束即停。</p>'+
   btn('armMic','开局自动监听','primary',issue?'disabled':'data-keep')+
   btn('manualMic',setupOrigin==='prep'?'关闭开局监听':'先用文字报点','fill link')+
   (setupOrigin==='prep'?'':btn('guideAPI','上一步','fill link')))
@@ -2943,7 +3250,7 @@ function guideReady(){
 Object.assign(actions,{
  readyPick:()=>go('try'),
  guide:()=>{setupOrigin='home';lesson(1)},
- prepAPI:()=>{setupOrigin='prep';hasAI()?apiDialog():guideAPI()},
+ prepAPI:()=>{setupOrigin='prep';apiDialog('prep')},
  guideAPI,guideMic,audio:()=>{if(screenName!=='prep')return openMicrophone();setupOrigin='prep';guideMic()},
  guideEngine:id=>{
    if(id==='doubao')return doubaoDialog(true)
@@ -3096,6 +3403,9 @@ actions.readPlan=()=>{
 }
 
 if(s.match&&!s.parked)go('continue');else home(!s.done);setInterval(clockTick,1000);
+setInterval(checkTrial,1000)
+if(location.hash==='#invite')openInviteHash()
+else resumeInvite()
 new ResizeObserver(()=>{if(screenName==='recap')$('events')?.querySelector('.selected')?.scrollIntoView({block:'nearest'})}).observe(app)
 
 })();
